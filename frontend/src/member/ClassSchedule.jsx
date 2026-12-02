@@ -40,6 +40,55 @@ function formatRoom(room) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+// Check whether the class has already started
+function hasClassStarted(session) {
+  if (!session.date || !session.startTime) {
+    return true;
+  }
+
+  const start = new Date(
+    `${session.date}T${session.startTime}`
+  );
+
+  return Number.isNaN(start.getTime()) || start <= new Date();
+}
+
+// Retrieve the error message returned by the backend
+async function getBookingError(response) {
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (data?.message) {
+    return data.message;
+  }
+
+  if (data?.detail) {
+    return data.detail;
+  }
+
+  switch (response.status) {
+    case 401:
+      return "Your session has expired. Please log in again.";
+
+    case 403:
+      return "You do not meet the requirements to book this class.";
+
+    case 404:
+      return "This class is no longer available.";
+
+    case 409:
+      return "The class cannot be booked. You may already have a reservation or the class may have started.";
+
+    default:
+      return `Failed to book the class (${response.status}).`;
+  }
+}
+
 export default function ClassSchedule() {
   const [classes, setClasses] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
@@ -47,9 +96,16 @@ export default function ClassSchedule() {
   const [error, setError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // Booking state
+  const [bookingInProgress, setBookingInProgress] =
+    useState(null);
+
+  const [reservations, setReservations] = useState({});
+  const [bookingErrors, setBookingErrors] = useState({});
+
   const today = getToday();
 
-  // Retrieve scheduled classes and availability from the backend
+  // Retrieve scheduled classes and availability
   useEffect(() => {
     const controller = new AbortController();
 
@@ -127,13 +183,88 @@ export default function ClassSchedule() {
     setRefreshKey((previous) => previous + 1);
   }
 
+  // Book a class for the authenticated member
+  async function bookClass(session) {
+    const sessionId = session.id;
+
+    if (
+      bookingInProgress !== null ||
+      reservations[sessionId] ||
+      hasClassStarted(session)
+    ) {
+      return;
+    }
+
+    setBookingInProgress(sessionId);
+
+    setBookingErrors((previous) => ({
+      ...previous,
+      [sessionId]: null,
+    }));
+
+    try {
+      const token = tokenService.getLocalAccessToken();
+
+      if (!token) {
+        throw new Error(
+          "You must be logged in to book a class."
+        );
+      }
+
+      const response = await fetch(
+        `/api/v1/class-sessions/${sessionId}/reservations`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await getBookingError(response));
+      }
+
+      const reservation = await response.json();
+
+      if (
+        reservation.status !== "CONFIRMED" &&
+        reservation.status !== "WAITING_LIST"
+      ) {
+        throw new Error(
+          "Unexpected reservation status."
+        );
+      }
+
+      // Store the reservation status locally
+      setReservations((previous) => ({
+        ...previous,
+        [sessionId]: reservation.status,
+      }));
+
+      // Retrieve updated availability from the backend
+      refreshSchedule();
+
+    } catch (err) {
+      setBookingErrors((previous) => ({
+        ...previous,
+        [sessionId]: err.message,
+      }));
+
+    } finally {
+      setBookingInProgress(null);
+    }
+  }
+
   return (
     <main className="class-schedule-container">
       <div className="class-schedule-header">
         <div>
           <h1>Class Schedule</h1>
           <p>
-            Explore upcoming classes and check available spots.
+            Explore upcoming classes, check available spots
+            and book your next class.
           </p>
         </div>
 
@@ -141,7 +272,7 @@ export default function ClassSchedule() {
           type="button"
           className="class-schedule-refresh"
           onClick={refreshSchedule}
-          disabled={loading}
+          disabled={loading || bookingInProgress !== null}
         >
           Refresh availability
         </button>
@@ -209,6 +340,18 @@ export default function ClassSchedule() {
 
                 const isFull = availableSpots === 0;
 
+                const reservationStatus =
+                  reservations[session.id];
+
+                const isBooking =
+                  bookingInProgress === session.id;
+
+                const bookingError =
+                  bookingErrors[session.id];
+
+                const classStarted =
+                  hasClassStarted(session);
+
                 return (
                   <article
                     key={session.id}
@@ -254,7 +397,8 @@ export default function ClassSchedule() {
 
                       <p>
                         <strong>Instructor:</strong>{" "}
-                        {session.instructorName || "Not assigned"}
+                        {session.instructorName ||
+                          "Not assigned"}
                       </p>
 
                       <p>
@@ -264,17 +408,78 @@ export default function ClassSchedule() {
                     </div>
 
                     <div className="class-schedule-card-footer">
-                      {availableSpots === null ? (
-                        <span>Availability not provided</span>
-                      ) : isFull ? (
-                        <span className="class-schedule-full-text">
-                          No spots available
-                        </span>
-                      ) : (
-                        <span className="class-schedule-available-text">
-                          Places available
-                        </span>
-                      )}
+                      <div className="class-schedule-booking-actions">
+
+                        {reservationStatus === "CONFIRMED" ? (
+                          <div
+                            className="class-booking-confirmed"
+                            role="status"
+                          >
+                            <strong>Booking confirmed</strong>
+                            <span>
+                              Your spot has been successfully booked.
+                            </span>
+                          </div>
+
+                        ) : reservationStatus === "WAITING_LIST" ? (
+                          <div
+                            className="class-booking-waiting"
+                            role="status"
+                          >
+                            <strong>On waiting list</strong>
+                            <span>
+                              You have joined the waiting list.
+                            </span>
+                          </div>
+
+                        ) : (
+                          <>
+                            {availableSpots === null ? (
+                              <span>
+                                Availability not provided
+                              </span>
+                            ) : isFull ? (
+                              <span className="class-schedule-full-text">
+                                No spots available
+                              </span>
+                            ) : (
+                              <span className="class-schedule-available-text">
+                                Places available
+                              </span>
+                            )}
+
+                            <button
+                              type="button"
+                              className={`class-booking-button ${
+                                isFull ? "waiting-list" : ""
+                              }`}
+                              onClick={() => bookClass(session)}
+                              disabled={
+                                bookingInProgress !== null ||
+                                availableSpots === null ||
+                                classStarted
+                              }
+                            >
+                              {isBooking
+                                ? "Booking..."
+                                : classStarted
+                                ? "Class already started"
+                                : isFull
+                                ? "Join waiting list"
+                                : "Book class"}
+                            </button>
+                          </>
+                        )}
+
+                        {bookingError && (
+                          <div
+                            className="class-booking-error"
+                            role="alert"
+                          >
+                            {bookingError}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </article>
                 );
