@@ -26,7 +26,6 @@ function renderPage() {
 
 async function fillRequiredFields(user) {
   await user.type(screen.getByLabelText("Class name"), "Yoga");
-  await user.selectOptions(screen.getByLabelText("Gym"), "7");
   fireEvent.change(screen.getByLabelText("Class date"), {
     target: { value: "2026-12-01" }
   });
@@ -64,6 +63,7 @@ describe("CreateClassSession", () => {
     );
 
     renderPage();
+    expect(screen.queryByLabelText("Gym")).not.toBeInTheDocument();
     await fillRequiredFields(user);
     await user.click(screen.getByRole("button", { name: "Create class" }));
 
@@ -102,5 +102,25 @@ describe("CreateClassSession", () => {
     expect(screen.getByRole("heading", {
       name: "Create Class Schedule"
     })).toBeInTheDocument();
+  });
+
+  test("prevents creating a class when the account has multiple gyms", async () => {
+    server.use(
+      http.get("*/api/v1/gyms", () =>
+        HttpResponse.json([
+          { id: 7, name: "Central Gym" },
+          { id: 8, name: "North Gym" }
+        ])
+      )
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Class creation requires exactly one gym on your account."
+    );
+    expect(
+      screen.getByRole("button", { name: "Create class" })
+    ).toBeDisabled();
   });
 });

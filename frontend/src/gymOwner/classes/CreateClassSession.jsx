@@ -151,7 +151,10 @@ export default function CreateClassSession() {
           </Link>
         </header>
 
-        <section className="fm-card" aria-label="Create class">
+        <section
+          className="fm-card class-create-card"
+          aria-label="Create class"
+        >
           {error && (
             <div className="fm-alert fm-alert-error" role="alert">
               {error}
@@ -161,6 +164,12 @@ export default function CreateClassSession() {
           {!loadingGyms && gyms.length === 0 && !error && (
             <div className="fm-alert fm-alert-error" role="alert">
               Create a gym before scheduling a class.
+            </div>
+          )}
+
+          {!loadingGyms && gyms.length > 1 && (
+            <div className="fm-alert fm-alert-error" role="alert">
+              Class creation requires exactly one gym on your account.
             </div>
           )}
 
@@ -176,27 +185,6 @@ export default function CreateClassSession() {
                   required
                   disabled={saving}
                 />
-              </div>
-
-              <div className="class-form-field">
-                <label htmlFor="class-gym">Gym</label>
-                <select
-                  id="class-gym"
-                  name="gymId"
-                  value={form.gymId}
-                  onChange={handleChange}
-                  required
-                  disabled={saving || loadingGyms || gyms.length === 0}
-                >
-                  <option value="">
-                    {loadingGyms ? "Loading gyms..." : "Select a gym"}
-                  </option>
-                  {gyms.map((gym) => (
-                    <option key={gym.id} value={gym.id}>
-                      {gym.name}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div className="class-form-field">
@@ -232,6 +220,21 @@ export default function CreateClassSession() {
               </div>
 
               <div className="class-form-field">
+                <label htmlFor="class-capacity">Maximum capacity</label>
+                <input
+                  id="class-capacity"
+                  type="number"
+                  name="maxCapacity"
+                  min="1"
+                  step="1"
+                  value={form.maxCapacity}
+                  onChange={handleChange}
+                  required
+                  disabled={saving}
+                />
+              </div>
+
+              <div className="class-form-field">
                 <label htmlFor="class-start-time">Start time</label>
                 <input
                   id="class-start-time"
@@ -256,21 +259,6 @@ export default function CreateClassSession() {
                   disabled={saving}
                 />
               </div>
-
-              <div className="class-form-field">
-                <label htmlFor="class-capacity">Maximum capacity</label>
-                <input
-                  id="class-capacity"
-                  type="number"
-                  name="maxCapacity"
-                  min="1"
-                  step="1"
-                  value={form.maxCapacity}
-                  onChange={handleChange}
-                  required
-                  disabled={saving}
-                />
-              </div>
             </div>
 
             <div className="class-form-actions">
@@ -284,7 +272,7 @@ export default function CreateClassSession() {
                 type="submit"
                 className="fm-button fm-button-edit"
                 disabled={
-                  saving || loadingGyms || gyms.length === 0
+                  saving || loadingGyms || gyms.length !== 1
                 }
               >
                 {saving ? "Creating..." : "Create class"}

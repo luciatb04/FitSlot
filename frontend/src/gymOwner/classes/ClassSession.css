@@ -171,6 +171,55 @@
     color: #991b1b;
 }
 
+.class-create-card {
+    padding: 28px 32px 24px;
+}
+
+.class-create-card .fm-alert {
+    margin: 0 0 20px;
+}
+
+.class-create-card .class-form-grid {
+    gap: 22px 24px;
+    padding: 4px 0 24px;
+}
+
+.class-create-card .class-form-field {
+    gap: 9px;
+}
+
+.class-create-card .class-form-field label {
+    color: #263b56;
+    font-size: 14px;
+}
+
+.class-create-card .class-form-field input,
+.class-create-card .class-form-field select {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 13px;
+    border-color: #cbd6e5;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 14px;
+    color: #263b56;
+    transition: border-color .16s, box-shadow .16s;
+}
+
+.class-create-card .class-form-field input:focus,
+.class-create-card .class-form-field select:focus {
+    border-color: #6894dd;
+    box-shadow: 0 0 0 3px #e8f0ff;
+    outline: 0;
+}
+
+.class-create-card .class-form-actions {
+    border-top: 1px solid #e8edf4;
+    margin-top: 0;
+    padding-top: 20px;
+}
+
 @media (max-width: 768px) {
     .class-session-actions {
         flex-direction: column;
@@ -209,6 +258,15 @@
     .class-form-actions .fm-button {
         width: 100%;
         text-align: center;
+    }
+
+    .class-create-card {
+        padding: 22px 20px 20px;
+    }
+
+    .class-create-card .class-form-grid {
+        gap: 18px;
+        padding-bottom: 20px;
     }
 }
 
