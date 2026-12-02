@@ -118,14 +118,13 @@ public class ClassSessionController {
             @PathVariable Integer id,
             Authentication authentication) {
 
-        ClassReservation reservation = classReservationService.reserveClassForUser(
+        ClassReservationResponse reservation = classReservationService.reserveClassResponseForUser(
                 authentication.getName(),
                 id);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(ClassReservationResponse.fromEntity(
-                        reservation, id));
+                .body(reservation);
     }
 
     @DeleteMapping("/{id}/reservations")

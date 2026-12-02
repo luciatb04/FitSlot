@@ -213,3 +213,54 @@ VALUES
 (1048, 5, '2026-11-27', '16:00:00', '18:00:00'),
 (1049, 5, '2026-11-30', '16:00:00', '19:00:00'),
 (1050, 5, '2026-12-02', '09:00:00', '11:00:00');
+
+
+UPDATE member_subscriptions
+SET end_date = '2026-12-31'
+WHERE id = 4;
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9001, 'Yoga - Booking Test',
+     'CLASS_ROOM_1', 1, 1,
+     CURRENT_DATE + 1,
+     '10:00:00', '11:00:00', 10);
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9002, 'Pilates - Waiting List Test',
+     'CLASS_ROOM_2', 2, 1,
+     CURRENT_DATE + 1,
+     '12:00:00', '13:00:00', 1);
+
+
+INSERT INTO class_reservations
+    (id, member_id, class_session_id,
+     reservation_time, status, subscription_id)
+VALUES
+    (9001, 1, 9002,
+     CURRENT_TIMESTAMP, 'CONFIRMED', 1);
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9003, 'Spinning - FIFO Test',
+     'CLASS_ROOM_1', 3, 1,
+     CURRENT_DATE + 1,
+     '16:00:00', '17:00:00', 1);
+
+INSERT INTO class_reservations
+    (id, member_id, class_session_id,
+     reservation_time, status, subscription_id)
+VALUES
+    (9002, 1, 9003, DATEADD('MINUTE', -3, CURRENT_TIMESTAMP), 'CONFIRMED', 1),
+    (9003, 2, 9003, DATEADD('MINUTE', -2, CURRENT_TIMESTAMP), 'WAITING_LIST', 2),
+    (9004, 4, 9003, DATEADD('MINUTE', -1, CURRENT_TIMESTAMP), 'WAITING_LIST', 4);

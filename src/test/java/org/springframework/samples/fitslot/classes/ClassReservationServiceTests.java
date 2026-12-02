@@ -88,7 +88,7 @@ class ClassReservationServiceTests {
                 101, ReservationStatus.CONFIRMED))
                 .thenReturn(1L, 1L);
         when(reservationRepository
-                .findByClassSession_IdAndStatusOrderByReservationTimeAsc(
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
                         101, ReservationStatus.WAITING_LIST))
                 .thenReturn(List.of());
         when(reservationRepository.save(any(ClassReservation.class)))
@@ -118,7 +118,7 @@ class ClassReservationServiceTests {
                 101, ReservationStatus.CONFIRMED))
                 .thenReturn(0L, 0L);
         when(reservationRepository
-                .findByClassSession_IdAndStatusOrderByReservationTimeAsc(
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
                         101, ReservationStatus.WAITING_LIST))
                 .thenReturn(List.of());
         when(reservationRepository.save(any(ClassReservation.class)))
@@ -296,7 +296,7 @@ class ClassReservationServiceTests {
         prepareCancellation(reservation);
         stubNoConfirmedReservations();
         when(reservationRepository
-                .findByClassSession_IdAndStatusOrderByReservationTimeAsc(
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
                         101,
                         ReservationStatus.WAITING_LIST))
                 .thenReturn(List.of(waitingReservation));
