@@ -10,4 +10,5 @@ public interface MemberRepository extends CrudRepository<Member, Integer> {
     Optional<Member> findByUser_Id(Integer userId);
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Integer id);
+    Optional<Member> findByUser_Username(String username);
 }

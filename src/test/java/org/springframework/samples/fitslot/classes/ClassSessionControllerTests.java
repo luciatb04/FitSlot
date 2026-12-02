@@ -1,3 +1,4 @@
+
 package org.springframework.samples.fitslot.classes;
 
 import static org.mockito.Mockito.*;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -26,12 +29,18 @@ class ClassSessionControllerTests {
     @Mock
     private ClassSessionService service;
 
+    @Mock
+    private ClassReservationService reservationService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new ClassSessionController(service))
+                .standaloneSetup(
+                        new ClassSessionController(
+                                service,
+                                reservationService))
                 .build();
     }
 
@@ -78,6 +87,28 @@ class ClassSessionControllerTests {
                 .andExpect(jsonPath("$.room").value("CLASS_ROOM_1"))
                 .andExpect(jsonPath("$.maxCapacity").value(18))
                 .andExpect(jsonPath("$.confirmedBookings").value(0));
+    }
+
+    @Test
+    void shouldBookClassForAuthenticatedMember() throws Exception {
+        ClassReservation reservation = new ClassReservation();
+        reservation.setId(501);
+        reservation.setReservationTime(
+                LocalDateTime.of(2026, 12, 2, 14, 0));
+        reservation.setStatus(ReservationStatus.CONFIRMED);
+        when(reservationService.reserveClassForUser("member1", 110))
+                .thenReturn(reservation);
+
+        mockMvc.perform(post("/api/v1/class-sessions/110/reservations")
+                .principal(new UsernamePasswordAuthenticationToken(
+                        "member1",
+                        "ignored")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(501))
+                .andExpect(jsonPath("$.classSessionId").value(110))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+
+        verify(reservationService).reserveClassForUser("member1", 110);
     }
 
     @Test
@@ -144,7 +175,9 @@ class ClassSessionControllerTests {
                 null,
                 null,
                 7);
-        when(service.updateClassCapacity(110, 12)).thenReturn(response);
+
+        when(service.updateClassCapacity(110, 12))
+                .thenReturn(response);
 
         mockMvc.perform(
                 put("/api/v1/class-sessions/110/capacity")
@@ -174,6 +207,7 @@ class ClassSessionControllerTests {
     @Test
     void shouldReturnConflictWhenNewCapacityIsBelowConfirmedBookings()
             throws Exception {
+
         when(service.updateClassCapacity(110, 3))
                 .thenThrow(new IllegalStateException(
                         "Capacity cannot be lower than the number of confirmed bookings (5)"));
@@ -198,6 +232,7 @@ class ClassSessionControllerTests {
     @Test
     void shouldReturnConflictWhenDeletingClassWithReservations()
             throws Exception {
+
         doThrow(new IllegalStateException(
                 "Class sessions with reservations cannot be deleted"))
                 .when(service).deleteClassSession(110);

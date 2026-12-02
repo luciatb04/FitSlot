@@ -48,211 +48,193 @@ public class SecurityConfiguration {
             throws Exception {
 
         http
-            .cors(withDefaults())
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
-            )
-            .headers(headers ->
-                headers.frameOptions(frameOptions ->
-                    frameOptions.disable()
-                )
-            )
-            .exceptionHandling(exceptionHandling ->
-                exceptionHandling.authenticationEntryPoint(
-                    unauthorizedHandler
-                )
-            )
+                .cors(withDefaults())
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(
+                        SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()))
+                .exceptionHandling(exceptionHandling -> exceptionHandling.authenticationEntryPoint(
+                        unauthorizedHandler))
 
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                // Static resources
-                .requestMatchers(
-                    PathRequest.toStaticResources()
-                        .atCommonLocations()
-                ).permitAll()
+                        // Static resources
+                        .requestMatchers(
+                                PathRequest.toStaticResources()
+                                        .atCommonLocations())
+                        .permitAll()
 
-                // H2 Console
-                .requestMatchers(
-                    PathRequest.toH2Console()
-                ).permitAll()
+                        // H2 Console
+                        .requestMatchers(
+                                PathRequest.toH2Console())
+                        .permitAll()
 
-                .requestMatchers("/h2-console/**")
-                .permitAll()
+                        .requestMatchers("/h2-console/**")
+                        .permitAll()
 
-                // Public pages
-                .requestMatchers("/", "/oups")
-                .permitAll()
+                        // Public pages
+                        .requestMatchers("/", "/oups")
+                        .permitAll()
 
-                // Swagger / OpenAPI
-                .requestMatchers(
-                    "/v3/api-docs/**",
-                    "/swagger-ui.html",
-                    "/swagger-ui/**",
-                    "/swagger-resources/**"
-                ).permitAll()
+                        // Swagger / OpenAPI
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/swagger-resources/**")
+                        .permitAll()
 
-                // Public API
-                .requestMatchers("/api/v1/auth/**")
-                .permitAll()
+                        // Public API
+                        .requestMatchers("/api/v1/auth/**")
+                        .permitAll()
 
-                .requestMatchers("/api/v1/developers")
-                .permitAll()
+                        .requestMatchers("/api/v1/developers")
+                        .permitAll()
 
-                .requestMatchers("/api/v1/plan")
-                .permitAll()
+                        .requestMatchers("/api/v1/plan")
+                        .permitAll()
 
-                .requestMatchers("/api/v1/gyms")
-                .permitAll()
+                        .requestMatchers("/api/v1/gyms")
+                        .permitAll()
 
-                // Administrator endpoints
-                .requestMatchers("/api/v1/users/**")
-                .hasAuthority(ADMIN)
+                        // Administrator endpoints
+                        .requestMatchers("/api/v1/users/**")
+                        .hasAuthority(ADMIN)
 
-                .requestMatchers("/api/v1/gymOwners/all")
-                .hasAuthority(ADMIN)
+                        .requestMatchers("/api/v1/gymOwners/all")
+                        .hasAuthority(ADMIN)
 
-                .requestMatchers("/api/v1/classs/stats")
-                .hasAuthority(ADMIN)
+                        .requestMatchers("/api/v1/classs/stats")
+                        .hasAuthority(ADMIN)
 
-                .requestMatchers("/api/v1/instructors/stats")
-                .hasAuthority(ADMIN)
+                        .requestMatchers("/api/v1/instructors/stats")
+                        .hasAuthority(ADMIN)
 
-                // Gym owner endpoints
-                .requestMatchers("/api/v1/gymOwners/**")
-                .hasAnyAuthority(ADMIN, GYM_OWNER)
+                        // Gym owner endpoints
+                        .requestMatchers("/api/v1/gymOwners/**")
+                        .hasAnyAuthority(ADMIN, GYM_OWNER)
 
-                // Member visits
-                .requestMatchers("/api/v1/visits/**")
-                .hasAnyAuthority(MEMBER, RECEPTIONIST)
+                        // Member visits
+                        .requestMatchers("/api/v1/visits/**")
+                        .hasAnyAuthority(MEMBER, RECEPTIONIST)
 
-                // Existing class endpoints
-                .requestMatchers("/api/v1/classs")
-                .authenticated()
+                        // Existing class endpoints
+                        .requestMatchers("/api/v1/classs")
+                        .authenticated()
 
-                .requestMatchers("/api/v1/classs/**")
-                .authenticated()
+                        .requestMatchers("/api/v1/classs/**")
+                        .authenticated()
 
-                // ========================================
-                // CLASS SCHEDULE AND AVAILABILITY
-                // Members can view scheduled classes
-                // and available spots.
-                // ========================================
+                        // ========================================
+                        // CLASS SCHEDULE AND AVAILABILITY
+                        // Members can view scheduled classes
+                        // and available spots.
+                        // ========================================
 
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/v1/class-sessions",
-                    "/api/v1/class-sessions/*",
-                    "/api/class-sessions",
-                    "/api/class-sessions/*"
-                )
-                .hasAnyAuthority(
-                    MEMBER,
-                    GYM_OWNER,
-                    ADMIN
-                )
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/class-sessions",
+                                "/api/v1/class-sessions/*",
+                                "/api/class-sessions",
+                                "/api/class-sessions/*")
+                        .hasAnyAuthority(
+                                MEMBER,
+                                GYM_OWNER,
+                                ADMIN)
 
-                // ========================================
-                // INSTRUCTOR SUBSTITUTION
-                // Only gym owners can substitute instructors
-                // ========================================
+                        // ========================================
+                        // INSTRUCTOR SUBSTITUTION
+                        // Only gym owners can substitute instructors
+                        // ========================================
 
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/v1/class-sessions/*/available-instructors"
-                )
-                .hasAuthority(GYM_OWNER)
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/class-sessions/*/available-instructors")
+                        .hasAuthority(GYM_OWNER)
 
-                .requestMatchers(
-                    HttpMethod.PUT,
-                    "/api/v1/class-sessions/*/instructor"
-                )
-                .hasAuthority(GYM_OWNER)
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/class-sessions/*/instructor")
+                        .hasAuthority(GYM_OWNER)
+                        // Members can book class sessions
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/class-sessions/*/reservations",
+                                "/api/class-sessions/*/reservations")
+                        .hasAuthority(MEMBER)
 
-                // Other class session operations
-                .requestMatchers(
-                    "/api/v1/class-sessions/**"
-                )
-                .hasAnyAuthority(GYM_OWNER, ADMIN)
+                        // Other class session operations
+                        .requestMatchers(
+                                "/api/v1/class-sessions/**")
+                        .hasAnyAuthority(GYM_OWNER, ADMIN)
 
-                .requestMatchers(
-                    "/api/class-sessions/**"
-                )
-                .hasAnyAuthority(GYM_OWNER, ADMIN)
+                        .requestMatchers(
+                                "/api/class-sessions/**")
+                        .hasAnyAuthority(GYM_OWNER, ADMIN)
 
-                // Gym management
-                .requestMatchers("/api/v1/gyms/**")
-                .hasAnyAuthority(GYM_OWNER, ADMIN)
+                        // Gym management
+                        .requestMatchers("/api/v1/gyms/**")
+                        .hasAnyAuthority(GYM_OWNER, ADMIN)
 
-                // Instructor availability
-                .requestMatchers(
-                    "/api/v1/instructors/me/availability",
-                    "/api/v1/instructors/me/availability/**"
-                )
-                .hasAuthority(INSTRUCTOR)
+                        // Instructor availability
+                        .requestMatchers(
+                                "/api/v1/instructors/me/availability",
+                                "/api/v1/instructors/me/availability/**")
+                        .hasAuthority(INSTRUCTOR)
 
-                // Instructor information
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/v1/instructors/**"
-                )
-                .authenticated()
+                        // Instructor information
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/instructors/**")
+                        .authenticated()
 
-                // Other instructor operations
-                .requestMatchers("/api/v1/instructors/**")
-                .hasAnyAuthority(
-                    ADMIN,
-                    INSTRUCTOR,
-                    GYM_OWNER
-                )
+                        // Other instructor operations
+                        .requestMatchers("/api/v1/instructors/**")
+                        .hasAnyAuthority(
+                                ADMIN,
+                                INSTRUCTOR,
+                                GYM_OWNER)
 
-                // Member management
-                .requestMatchers("/api/v1/members/**")
-                .hasAnyAuthority(ADMIN, RECEPTIONIST)
+                        // Member management
+                        .requestMatchers("/api/v1/members/**")
+                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
-                // Access management
-                .requestMatchers("/api/v1/access/**")
-                .hasAnyAuthority(ADMIN, RECEPTIONIST)
+                        // Access management
+                        .requestMatchers("/api/v1/access/**")
+                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
-                // Payments
-                .requestMatchers("/api/v1/payments/**")
-                .hasAnyAuthority(ADMIN, RECEPTIONIST)
+                        // Payments
+                        .requestMatchers("/api/v1/payments/**")
+                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
-                // Medical certificates
-                .requestMatchers(
-                    "/api/v1/members/*/medical-certificates/**"
-                )
-                .hasAnyAuthority(ADMIN, RECEPTIONIST)
+                        // Medical certificates
+                        .requestMatchers(
+                                "/api/v1/members/*/medical-certificates/**")
+                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
-                // Membership tiers - Read
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/api/membership-tiers/**"
-                )
-                .hasAnyAuthority(
-                    GYM_OWNER,
-                    ADMIN,
-                    RECEPTIONIST
-                )
+                        // Membership tiers - Read
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/membership-tiers/**")
+                        .hasAnyAuthority(
+                                GYM_OWNER,
+                                ADMIN,
+                                RECEPTIONIST)
 
-                // Membership tiers - Management
-                .requestMatchers("/api/membership-tiers/**")
-                .hasAuthority(GYM_OWNER)
+                        // Membership tiers - Management
+                        .requestMatchers("/api/membership-tiers/**")
+                        .hasAuthority(GYM_OWNER)
 
-                // Time bands
-                .requestMatchers("/api/time-bands/**")
-                .hasAuthority(GYM_OWNER)
+                        // Time bands
+                        .requestMatchers("/api/time-bands/**")
+                        .hasAuthority(GYM_OWNER)
 
-                // Deny all other requests
-                .anyRequest().denyAll()
-            )
+                        // Deny all other requests
+                        .anyRequest().denyAll())
 
-            .addFilterBefore(
-                authenticationJwtTokenFilter(),
-                UsernamePasswordAuthenticationFilter.class
-            );
+                .addFilterBefore(
+                        authenticationJwtTokenFilter(),
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -264,8 +246,7 @@ public class SecurityConfiguration {
 
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration config
-    ) throws Exception {
+            AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 

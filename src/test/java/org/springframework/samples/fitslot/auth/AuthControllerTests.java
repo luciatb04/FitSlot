@@ -1,5 +1,6 @@
 package org.springframework.samples.fitslot.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.samples.fitslot.member.MemberRepository;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -17,6 +19,17 @@ class AuthControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private MemberRepository memberRepository;
+
+    @Test
+    void seededMemberUserIsLinkedToItsMemberProfile() {
+        assertThat(memberRepository.findByUser_Username("member1"))
+                .get()
+                .extracting(member -> member.getId())
+                .isEqualTo(1);
+    }
 
     @Test
     void authenticatesSeededReceptionist() throws Exception {
