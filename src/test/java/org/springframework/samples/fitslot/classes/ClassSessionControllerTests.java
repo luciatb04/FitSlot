@@ -112,6 +112,31 @@ class ClassSessionControllerTests {
     }
 
     @Test
+    void shouldCancelClassReservationForAuthenticatedMember() throws Exception {
+        when(reservationService.cancelReservationForUser("member1", 110))
+                .thenReturn(new ClassCancellationResponse(
+                        110,
+                        ReservationStatus.CANCELLED,
+                        true,
+                        true,
+                        "Reservation cancelled. One entry has been deducted."));
+
+        mockMvc.perform(delete("/api/v1/class-sessions/110/reservations")
+                .principal(new UsernamePasswordAuthenticationToken(
+                        "member1",
+                        "ignored")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.classSessionId").value(110))
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.lateCancellation").value(true))
+                .andExpect(jsonPath("$.penaltyApplied").value(true))
+                .andExpect(jsonPath("$.message").value(
+                        "Reservation cancelled. One entry has been deducted."));
+
+        verify(reservationService).cancelReservationForUser("member1", 110);
+    }
+
+    @Test
     void shouldRejectInvalidCreateRequest() throws Exception {
         mockMvc.perform(post("/api/v1/class-sessions")
                 .contentType(MediaType.APPLICATION_JSON)

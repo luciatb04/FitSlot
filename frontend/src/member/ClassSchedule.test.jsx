@@ -34,18 +34,33 @@ function mockSchedule(availableSpots = session.availableSpots) {
     http.get("*/api/v1/class-sessions", () =>
       HttpResponse.json([{ ...session, availableSpots }]),
     ),
+    http.get("*/api/v1/class-sessions/reservations/me", () =>
+      HttpResponse.json([]),
+    ),
   );
 }
 
-describe("ClassSchedule booking", () => {
+function memberReservation(status) {
+  return {
+    id: 501,
+    classSessionId: session.id,
+    status,
+  };
+}
+
+describe("ClassSchedule reservations", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
   test("books a class, sends the member token, and shows confirmation", async () => {
     let bookingRequest;
+    let reservations = [];
     mockSchedule();
     server.use(
+      http.get("*/api/v1/class-sessions/reservations/me", () =>
+        HttpResponse.json(reservations),
+      ),
       http.post(
         "*/api/v1/class-sessions/110/reservations",
         async ({ request }) => {
@@ -53,6 +68,7 @@ describe("ClassSchedule booking", () => {
             method: request.method,
             authorization: request.headers.get("Authorization"),
           };
+          reservations = [memberReservation("CONFIRMED")];
           return HttpResponse.json({
             id: 501,
             classSessionId: 110,
@@ -81,16 +97,152 @@ describe("ClassSchedule booking", () => {
     });
   });
 
+  describe("cancellation", () => {
+    test("cancels a confirmed reservation and shows the backend message", async () => {
+      let reservations = [memberReservation("CONFIRMED")];
+      let cancellationRequest;
+      mockSchedule();
+      server.use(
+        http.get("*/api/v1/class-sessions/reservations/me", () =>
+          HttpResponse.json(reservations),
+        ),
+        http.delete(
+          "*/api/v1/class-sessions/110/reservations",
+          async ({ request }) => {
+            cancellationRequest = {
+              method: request.method,
+              authorization: request.headers.get("Authorization"),
+            };
+            reservations = [];
+            return HttpResponse.json({
+              classSessionId: 110,
+              status: "CANCELLED",
+              lateCancellation: false,
+              penaltyApplied: false,
+              message: "Reservation cancelled successfully.",
+            });
+          },
+        ),
+      );
+      vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(
+        "member-token",
+      );
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+      const user = userEvent.setup();
+      render(<ClassSchedule />);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Cancel booking",
+        }),
+      );
+
+      expect(confirm).toHaveBeenCalledWith(
+        expect.stringContaining("cancel your reservation for Pilates"),
+      );
+      expect(
+        await screen.findByText("Reservation cancelled successfully."),
+      ).toBeInTheDocument();
+      expect(cancellationRequest).toEqual({
+        method: "DELETE",
+        authorization: "Bearer member-token",
+      });
+      expect(screen.queryByText("Booking confirmed")).not.toBeInTheDocument();
+    });
+
+    test("lets a member leave the waiting list after confirmation", async () => {
+      let reservations = [memberReservation("WAITING_LIST")];
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      mockSchedule();
+      server.use(
+        http.get("*/api/v1/class-sessions/reservations/me", () =>
+          HttpResponse.json(reservations),
+        ),
+        http.delete("*/api/v1/class-sessions/110/reservations", () => {
+          reservations = [];
+          return HttpResponse.json({
+            classSessionId: 110,
+            status: "CANCELLED",
+            lateCancellation: false,
+            penaltyApplied: false,
+            message: "You have left the waiting list.",
+          });
+        }),
+      );
+      vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(
+        "member-token",
+      );
+
+      const user = userEvent.setup();
+      render(<ClassSchedule />);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Leave waiting list",
+        }),
+      );
+
+      expect(confirm).toHaveBeenCalledWith(
+        "Are you sure you want to leave the waiting list for Pilates?",
+      );
+      expect(
+        await screen.findByText("You have left the waiting list."),
+      ).toBeInTheDocument();
+    });
+
+    test("keeps the reservation visible when the backend rejects cancellation", async () => {
+      mockSchedule();
+      server.use(
+        http.get("*/api/v1/class-sessions/reservations/me", () =>
+          HttpResponse.json([memberReservation("CONFIRMED")]),
+        ),
+        http.delete("*/api/v1/class-sessions/110/reservations", () =>
+          HttpResponse.json(
+            { message: "Cannot cancel a class that has already started" },
+            { status: 409 },
+          ),
+        ),
+      );
+      vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(
+        "member-token",
+      );
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+
+      const user = userEvent.setup();
+      render(<ClassSchedule />);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Cancel booking",
+        }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Cannot cancel a class that has already started",
+      );
+      expect(screen.getByText("Booking confirmed")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cancel booking" }),
+      ).toBeEnabled();
+    });
+  });
+
   test("shows waiting-list confirmation when the class is full", async () => {
+    let reservations = [];
     mockSchedule(0);
     server.use(
-      http.post("*/api/v1/class-sessions/110/reservations", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/class-sessions/reservations/me", () =>
+        HttpResponse.json(reservations),
+      ),
+      http.post("*/api/v1/class-sessions/110/reservations", () => {
+        reservations = [memberReservation("WAITING_LIST")];
+        return HttpResponse.json({
           id: 502,
           classSessionId: 110,
           status: "WAITING_LIST",
-        }),
-      ),
+        });
+      }),
     );
     vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(
       "member-token",
