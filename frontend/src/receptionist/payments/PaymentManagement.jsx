@@ -158,8 +158,12 @@ export default function PaymentManagement() {
   return (
     <main className="payment-page">
       <section className="payment-card" aria-labelledby="payment-title">
-        <h1 id="payment-title">Member payments</h1>
-        <p>Register a membership payment and review the member's payment history.</p>
+        <h1 id="payment-title">Membership renewal and payments</h1>
+        <p>
+          Choose a member, select the same or a different membership type,
+          and set the dates for the renewal. Registering creates the
+          subscription and its payment record.
+        </p>
 
         {error && <div className="payment-alert payment-alert-error" role="alert">{error}</div>}
         {success && <div className="payment-alert payment-alert-success" role="status">{success}</div>}

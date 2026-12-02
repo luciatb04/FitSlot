@@ -100,6 +100,47 @@ class PaymentControllerTests {
 
     @Test
     @WithMockUser(authorities = "RECEPTIONIST")
+    void allowsMemberToChooseDifferentTierForRenewal() throws Exception {
+        Member member = createMember();
+        MembershipTier previousTier = createTier(30, null);
+        MembershipTier renewalTier = createTier(90, null);
+        LocalDate previousStart = LocalDate.now().minusDays(30);
+        LocalDate renewalStart = LocalDate.now();
+
+        mockMvc.perform(post(BASE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new PaymentRequest(
+                        member.getId(),
+                        previousTier.getId(),
+                        previousStart,
+                        null,
+                        PaymentStatus.PAID))))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(post(BASE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new PaymentRequest(
+                        member.getId(),
+                        renewalTier.getId(),
+                        renewalStart,
+                        null,
+                        PaymentStatus.PAID))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.tierId").value(renewalTier.getId()))
+            .andExpect(jsonPath("$.startDate").value(renewalStart.toString()))
+            .andExpect(jsonPath("$.endDate").value(renewalStart.plusDays(89).toString()));
+
+        assertThat(subscriptionRepository.findByMember_IdOrderByStartDateDesc(member.getId()))
+            .extracting(subscription -> subscription.getTier().getId())
+            .containsExactly(renewalTier.getId(), previousTier.getId());
+        assertThat(paymentRepository.findByMember_IdOrderByPaymentDateDescIdDesc(member.getId()))
+            .hasSize(2);
+    }
+
+    @Test
+    @WithMockUser(authorities = "RECEPTIONIST")
     void activatesPendingPaymentAndCancelsSubscriptionOnRefund() throws Exception {
         Member member = createMember();
         MembershipTier tier = createTier(30, null);
