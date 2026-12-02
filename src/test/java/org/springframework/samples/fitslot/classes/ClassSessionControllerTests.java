@@ -91,12 +91,13 @@ class ClassSessionControllerTests {
 
     @Test
     void shouldBookClassForAuthenticatedMember() throws Exception {
-        ClassReservation reservation = new ClassReservation();
-        reservation.setId(501);
-        reservation.setReservationTime(
-                LocalDateTime.of(2026, 12, 2, 14, 0));
-        reservation.setStatus(ReservationStatus.CONFIRMED);
-        when(reservationService.reserveClassForUser("member1", 110))
+        ClassReservationResponse reservation = new ClassReservationResponse(
+                501,
+                110,
+                LocalDateTime.of(2026, 12, 2, 14, 0),
+                ReservationStatus.CONFIRMED,
+                null);
+        when(reservationService.reserveClassResponseForUser("member1", 110))
                 .thenReturn(reservation);
 
         mockMvc.perform(post("/api/v1/class-sessions/110/reservations")
@@ -108,7 +109,7 @@ class ClassSessionControllerTests {
                 .andExpect(jsonPath("$.classSessionId").value(110))
                 .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
-        verify(reservationService).reserveClassForUser("member1", 110);
+        verify(reservationService).reserveClassResponseForUser("member1", 110);
     }
 
     @Test

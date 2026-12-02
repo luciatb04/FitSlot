@@ -40,11 +40,12 @@ function mockSchedule(availableSpots = session.availableSpots) {
   );
 }
 
-function memberReservation(status) {
+function memberReservation(status, waitingListPosition) {
   return {
     id: 501,
     classSessionId: session.id,
     status,
+    waitingListPosition,
   };
 }
 
@@ -184,7 +185,7 @@ describe("ClassSchedule reservations", () => {
       );
 
       expect(confirm).toHaveBeenCalledWith(
-        "Are you sure you want to leave the waiting list for Pilates?",
+        "Are you sure you want to leave the waiting list for Pilates?\n\nIf you have already been assigned a spot, the late cancellation policy may apply.",
       );
       expect(
         await screen.findByText("You have left the waiting list."),
@@ -236,11 +237,12 @@ describe("ClassSchedule reservations", () => {
         HttpResponse.json(reservations),
       ),
       http.post("*/api/v1/class-sessions/110/reservations", () => {
-        reservations = [memberReservation("WAITING_LIST")];
+        reservations = [memberReservation("WAITING_LIST", 1)];
         return HttpResponse.json({
           id: 502,
           classSessionId: 110,
           status: "WAITING_LIST",
+          waitingListPosition: 1,
         });
       }),
     );
@@ -258,6 +260,38 @@ describe("ClassSchedule reservations", () => {
     );
 
     expect(await screen.findByText("On waiting list")).toBeInTheDocument();
+    expect(screen.getByText("#1")).toBeInTheDocument();
+    expect(screen.getByText("You are next in line.")).toBeInTheDocument();
+  });
+
+  test("updates the waiting position and announces a promotion", async () => {
+    let reservation = memberReservation("WAITING_LIST", 2);
+    mockSchedule(0);
+    server.use(
+      http.get("*/api/v1/class-sessions/reservations/me", () =>
+        HttpResponse.json([reservation]),
+      ),
+    );
+    vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(
+      "member-token",
+    );
+
+    const user = userEvent.setup();
+    render(<ClassSchedule />);
+
+    expect(await screen.findByText("#2")).toBeInTheDocument();
+    expect(screen.getByText("1 member ahead of you.")).toBeInTheDocument();
+
+    reservation = memberReservation("CONFIRMED");
+    await user.click(
+      screen.getByRole("button", { name: "Refresh availability" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Good news! You have been assigned a spot from the waiting list.",
+      ),
+    ).toBeInTheDocument();
   });
 
   test("displays the backend reason when a booking is forbidden", async () => {
