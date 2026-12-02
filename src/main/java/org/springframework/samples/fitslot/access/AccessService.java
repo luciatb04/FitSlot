@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
-
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.member.MemberService;
@@ -104,7 +104,7 @@ public class AccessService {
     }
 
     @Transactional(readOnly = true)
-    public void validateAccessForBooking(
+    public MemberSubscription validateAccessForBooking(
             Integer memberId,
             ServiceType serviceAccessed,
             LocalDateTime sessionStart) {
@@ -124,6 +124,8 @@ public class AccessService {
         if (!decision.authorized()) {
             deny(decision.denialReason());
         }
+
+        return decision.subscription();
     }
 
     private AccessDecision evaluateAccess(
@@ -224,6 +226,24 @@ public class AccessService {
         }
 
         return AccessDecision.denied(member, now, denialReason);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MemberSubscription> findBookingSubscription(
+            Integer memberId,
+            LocalDateTime sessionStart) {
+
+        if (!sessionStart.isAfter(LocalDateTime.now(clock))) {
+            return Optional.empty();
+        }
+
+        AccessDecision decision = evaluateAccess(
+                memberId,
+                ServiceType.CLASSES,
+                sessionStart,
+                false);
+
+        return Optional.ofNullable(decision.subscription());
     }
 
     @Transactional(readOnly = true)

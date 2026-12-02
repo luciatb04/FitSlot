@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.model.BaseEntity;
+import org.springframework.samples.fitslot.membership.MemberSubscription;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,13 +20,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(
-    name = "class_reservations",
-    uniqueConstraints = @UniqueConstraint(
-        name = "uk_reservation_member_session",
-        columnNames = { "member_id", "class_session_id" }
-    )
-)
+@Table(name = "class_reservations", uniqueConstraints = @UniqueConstraint(name = "uk_reservation_member_session", columnNames = {
+        "member_id", "class_session_id" }))
 @Getter
 @Setter
 public class ClassReservation extends BaseEntity {
@@ -43,6 +39,10 @@ public class ClassReservation extends BaseEntity {
     @NotNull
     @Column(name = "reservation_time", nullable = false)
     private LocalDateTime reservationTime;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subscription_id")
+    private MemberSubscription subscription;
 
     @NotNull
     @Enumerated(EnumType.STRING)

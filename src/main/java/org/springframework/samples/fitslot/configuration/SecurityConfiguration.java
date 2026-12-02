@@ -162,6 +162,19 @@ public class SecurityConfiguration {
                                 "/api/v1/class-sessions/*/reservations",
                                 "/api/class-sessions/*/reservations")
                         .hasAuthority(MEMBER)
+                        // Members can cancel their class reservations
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/class-sessions/*/reservations",
+                                "/api/class-sessions/*/reservations")
+                        .hasAuthority(MEMBER)
+
+                        // Members can retrieve their own reservations
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/class-sessions/reservations/me",
+                                "/api/class-sessions/reservations/me")
+                        .hasAuthority(MEMBER)
 
                         // Other class session operations
                         .requestMatchers(

@@ -291,3 +291,40 @@
   overflow-wrap: anywhere;
 }
 
+.class-cancellation-button {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.class-cancellation-button:hover:not(:disabled) {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.class-cancellation-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.class-cancellation-button:focus-visible {
+  outline: 3px solid #fca5a5;
+  outline-offset: 3px;
+}
+
+
+.class-cancellation-success {
+  padding: 12px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background-color: #f0fdf4;
+  color: #166534;
+  font-size: 14px;
+}

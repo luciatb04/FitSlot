@@ -128,6 +128,26 @@ public class ClassSessionController {
                         reservation, id));
     }
 
+    @DeleteMapping("/{id}/reservations")
+    public ResponseEntity<ClassCancellationResponse> cancelBooking(
+            @PathVariable Integer id,
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                classReservationService.cancelReservationForUser(
+                        authentication.getName(),
+                        id));
+    }
+
+    @GetMapping("/reservations/me")
+    public ResponseEntity<List<ClassReservationResponse>> getMyReservations(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                classReservationService.getMyReservations(
+                        authentication.getName()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteClassSession(
             @PathVariable Integer id) {
