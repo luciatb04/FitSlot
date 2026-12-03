@@ -162,6 +162,15 @@ function App() {
             </PrivateRoute>
           }
         />
+
+        <Route
+          path="/reception-memberships"
+          element={
+            <PrivateRoute>
+              <PaymentManagement />
+            </PrivateRoute>
+          }
+        />
       </>
     );
   }

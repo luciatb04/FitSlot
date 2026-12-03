@@ -1,11 +1,10 @@
-
 package org.springframework.samples.fitslot.classes;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-
+import org.springframework.security.core.Authentication;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -18,24 +17,23 @@ import java.util.List;
 public class ClassSessionController {
 
     private final ClassSessionService classSessionService;
+    private final ClassReservationService classReservationService;
 
     public ClassSessionController(
-            ClassSessionService classSessionService) {
+            ClassSessionService classSessionService,
+            ClassReservationService classReservationService) {
+
         this.classSessionService = classSessionService;
+        this.classReservationService = classReservationService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<ClassSessionResponse>> getClassSessions(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 
-@GetMapping
-public ResponseEntity<List<ClassSessionResponse>> getClassSessions(
-        @RequestParam(required = false)
-        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-        LocalDate date) {
-
-    return ResponseEntity.ok(
-            classSessionService.getClassSessionResponses(date)
-    );
-}
-
+        return ResponseEntity.ok(
+                classSessionService.getClassSessionResponses(date));
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<ClassSessionResponse> getClassSession(
@@ -113,6 +111,40 @@ public ResponseEntity<List<ClassSessionResponse>> getClassSessions(
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, ex.getMessage());
         }
+    }
+
+    @PostMapping("/{id}/reservations")
+    public ResponseEntity<ClassReservationResponse> bookClass(
+            @PathVariable Integer id,
+            Authentication authentication) {
+
+        ClassReservationResponse reservation = classReservationService.reserveClassResponseForUser(
+                authentication.getName(),
+                id);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(reservation);
+    }
+
+    @DeleteMapping("/{id}/reservations")
+    public ResponseEntity<ClassCancellationResponse> cancelBooking(
+            @PathVariable Integer id,
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                classReservationService.cancelReservationForUser(
+                        authentication.getName(),
+                        id));
+    }
+
+    @GetMapping("/reservations/me")
+    public ResponseEntity<List<ClassReservationResponse>> getMyReservations(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                classReservationService.getMyReservations(
+                        authentication.getName()));
     }
 
     @DeleteMapping("/{id}")

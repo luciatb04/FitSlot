@@ -106,7 +106,7 @@ INSERT INTO member_subscriptions
     (id, member_id, tier_id, start_date, end_date,
      remaining_entries, frozen_days_used, status)
 VALUES
-    (1, 1, 1, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
+    (1, 1, 1, '2026-11-01', '2026-12-31', NULL, 0, 'ACTIVE'),
     (2, 2, 2, '2026-01-01', '2026-12-31', NULL, 0, 'ACTIVE'),
     (3, 3, 1, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
     (4, 4, 3, '2026-11-01', '2027-01-30', 10, 0, 'ACTIVE'),
@@ -142,8 +142,8 @@ VALUES
 (106, 'Pilates', 'CLASS_ROOM_2', 2, 1, '2026-11-25', '10:00:00', '11:00:00', 15),
 (107, 'Spinning', 'CLASS_ROOM_1', 3, 1, '2026-11-25', '18:00:00', '19:00:00', 18),
 (108, 'Yoga', 'CLASS_ROOM_2', 1, 1, '2026-11-26', '09:00:00', '10:00:00', 20),
-(109, 'Aqua Aerobics', 'POOL', 2, 1, '2026-11-27', '11:00:00', '12:00:00', 15),
-(110, 'Pilates', 'CLASS_ROOM_1', 3, 1, '2026-11-27', '17:00:00', '18:00:00', 15);
+(109, 'Aqua Aerobics', 'POOL', 2, 1, '2026-12-02', '11:00:00', '12:00:00', 15),
+(110, 'Pilates', 'CLASS_ROOM_1', 3, 1, '2026-12-02', '17:00:00', '18:00:00', 15);
 
 
 INSERT INTO instructor_availabilities (id, instructor_id, date, start_time, end_time)
@@ -213,3 +213,54 @@ VALUES
 (1048, 5, '2026-11-27', '16:00:00', '18:00:00'),
 (1049, 5, '2026-11-30', '16:00:00', '19:00:00'),
 (1050, 5, '2026-12-02', '09:00:00', '11:00:00');
+
+
+UPDATE member_subscriptions
+SET end_date = '2026-12-31'
+WHERE id = 4;
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9001, 'Yoga - Booking Test',
+     'CLASS_ROOM_1', 1, 1,
+     CURRENT_DATE + 1,
+     '10:00:00', '11:00:00', 10);
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9002, 'Pilates - Waiting List Test',
+     'CLASS_ROOM_2', 2, 1,
+     CURRENT_DATE + 1,
+     '12:00:00', '13:00:00', 1);
+
+
+INSERT INTO class_reservations
+    (id, member_id, class_session_id,
+     reservation_time, status, subscription_id)
+VALUES
+    (9001, 1, 9002,
+     CURRENT_TIMESTAMP, 'CONFIRMED', 1);
+
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9003, 'Spinning - FIFO Test',
+     'CLASS_ROOM_1', 3, 1,
+     CURRENT_DATE + 1,
+     '16:00:00', '17:00:00', 1);
+
+INSERT INTO class_reservations
+    (id, member_id, class_session_id,
+     reservation_time, status, subscription_id)
+VALUES
+    (9002, 1, 9003, DATEADD('MINUTE', -3, CURRENT_TIMESTAMP), 'CONFIRMED', 1),
+    (9003, 2, 9003, DATEADD('MINUTE', -2, CURRENT_TIMESTAMP), 'WAITING_LIST', 2),
+    (9004, 4, 9003, DATEADD('MINUTE', -1, CURRENT_TIMESTAMP), 'WAITING_LIST', 4);

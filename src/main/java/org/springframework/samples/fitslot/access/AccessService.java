@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
-
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.member.MemberService;
@@ -42,24 +42,24 @@ public class AccessService {
     private final Clock clock;
 
     public AccessService(
-        AccessRecordRepository accessRecordRepository,
-        MemberService memberService,
-        MedicalCertificateService certificateService,
-        MemberSubscriptionRepository subscriptionRepository,
-        MembershipFreezeService membershipFreezeService,
-        PaymentRecordRepository paymentRepository,
-        TimeBandConfigurationRepository timeBandRepository,
-        Clock clock) {
+            AccessRecordRepository accessRecordRepository,
+            MemberService memberService,
+            MedicalCertificateService certificateService,
+            MemberSubscriptionRepository subscriptionRepository,
+            MembershipFreezeService membershipFreezeService,
+            PaymentRecordRepository paymentRepository,
+            TimeBandConfigurationRepository timeBandRepository,
+            Clock clock) {
 
-    this.accessRecordRepository = accessRecordRepository;
-    this.memberService = memberService;
-    this.certificateService = certificateService;
-    this.subscriptionRepository = subscriptionRepository;
-    this.membershipFreezeService = membershipFreezeService;
-    this.paymentRepository = paymentRepository;
-    this.timeBandRepository = timeBandRepository;
-    this.clock = clock;
-}
+        this.accessRecordRepository = accessRecordRepository;
+        this.memberService = memberService;
+        this.certificateService = certificateService;
+        this.subscriptionRepository = subscriptionRepository;
+        this.membershipFreezeService = membershipFreezeService;
+        this.paymentRepository = paymentRepository;
+        this.timeBandRepository = timeBandRepository;
+        this.clock = clock;
+    }
 
     @Transactional
     public CheckInResponse checkIn(
@@ -107,6 +107,31 @@ public class AccessService {
                 decision.denialReason());
     }
 
+    @Transactional(readOnly = true)
+    public MemberSubscription validateAccessForBooking(
+            Integer memberId,
+            ServiceType serviceAccessed,
+            LocalDateTime sessionStart) {
+
+        if (!sessionStart.isAfter(LocalDateTime.now(clock))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cannot book a class that has already started");
+        }
+
+        AccessDecision decision = evaluateAccess(
+                memberId,
+                serviceAccessed,
+                sessionStart,
+                false);
+
+        if (!decision.authorized()) {
+            deny(decision.denialReason());
+        }
+
+        return decision.subscription();
+    }
+
     private AccessDecision evaluateAccess(
             Integer memberId,
             ServiceType serviceAccessed,
@@ -129,6 +154,12 @@ public class AccessService {
                     ? "Medical certificate has expired"
                     : "Medical certificate is not valid yet";
             return AccessDecision.denied(member, now, reason);
+        }
+        if (latest.getExpiryDate().isBefore(now.toLocalDate())) {
+            return AccessDecision.denied(
+                    member,
+                    now,
+                    "Medical certificate expires before the requested access date");
         }
 
         LocalDate today = now.toLocalDate();
@@ -202,6 +233,37 @@ public class AccessService {
         return AccessDecision.denied(member, now, denialReason);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<MemberSubscription> findBookingSubscription(
+            Integer memberId,
+            LocalDateTime sessionStart) {
+
+        if (!sessionStart.isAfter(LocalDateTime.now(clock))) {
+            return Optional.empty();
+        }
+
+        AccessDecision decision = evaluateAccess(
+                memberId,
+                ServiceType.CLASSES,
+                sessionStart,
+                false);
+
+        return Optional.ofNullable(decision.subscription());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean canBookClass(
+            Integer memberId,
+            LocalDateTime sessionStart) {
+
+        return sessionStart.isAfter(LocalDateTime.now(clock))
+                && evaluateAccess(
+                        memberId,
+                        ServiceType.CLASSES,
+                        sessionStart,
+                        false).authorized();
+    }
+
     @Transactional
     public CheckInInfoResponse getCheckInInfo(Integer memberId) {
 
@@ -240,12 +302,10 @@ public class AccessService {
                 .map(subscription -> {
 
                     MembershipTier tier = subscription.getTier();
-                    SubscriptionVerification verification =
-                            verifySubscription(subscription, today);
+                    SubscriptionVerification verification = verifySubscription(subscription, today);
 
                     TimeBandConfiguration timeBand = findTimeBandConfiguration(tier);
-                    boolean timeSlotAllowed =
-                            isWithinTimeBand(timeBand, currentTime);
+                    boolean timeSlotAllowed = isWithinTimeBand(timeBand, currentTime);
                     String timeSlotDenialReason = timeSlotAllowed
                             ? null
                             : "Access outside the allowed time band";
@@ -318,8 +378,7 @@ public class AccessService {
     }
 
     private String subscriptionDenialReason(Integer memberId, LocalDate today) {
-        List<MemberSubscription> subscriptions =
-                subscriptionRepository.findByMember_IdOrderByStartDateDesc(memberId);
+        List<MemberSubscription> subscriptions = subscriptionRepository.findByMember_IdOrderByStartDateDesc(memberId);
 
         for (MemberSubscription subscription : subscriptions) {
             if (subscription.getStatus() == SubscriptionStatus.FROZEN) {

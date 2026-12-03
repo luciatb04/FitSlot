@@ -31,4 +31,12 @@ public interface ClassReservationRepository
             findByClassSession_IdAndStatusOrderByReservationTimeAsc(
                     Integer sessionId,
                     ReservationStatus status);
+
+    List<ClassReservation> findByMember_Id(
+            Integer memberId);
+
+    List<ClassReservation>
+            findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                    Integer sessionId,
+                    ReservationStatus status);
 }
