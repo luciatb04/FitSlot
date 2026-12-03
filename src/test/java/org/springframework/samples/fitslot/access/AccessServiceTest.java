@@ -26,6 +26,7 @@ import org.springframework.samples.fitslot.medicalcertificate.MedicalCertificate
 import org.springframework.samples.fitslot.medicalcertificate.MedicalCertificateService;
 import org.springframework.samples.fitslot.membership.MemberSubscription;
 import org.springframework.samples.fitslot.membership.MemberSubscriptionRepository;
+import org.springframework.samples.fitslot.membership.MembershipFreezeService;
 import org.springframework.samples.fitslot.membership.MembershipTier;
 import org.springframework.samples.fitslot.membership.ServiceType;
 import org.springframework.samples.fitslot.membership.SubscriptionStatus;
@@ -43,6 +44,7 @@ class AccessServiceTest {
     @Mock private MemberService memberService;
     @Mock private MedicalCertificateService certificateService;
     @Mock private MemberSubscriptionRepository subscriptionRepository;
+    @Mock private MembershipFreezeService membershipFreezeService;
     @Mock private PaymentRecordRepository paymentRepository;
     @Mock private TimeBandConfigurationRepository timeBandRepository;
 
@@ -63,7 +65,7 @@ class AccessServiceTest {
         // add matching mocks and pass them here.
         accessService = new AccessService(
             accessRecordRepository, memberService, certificateService,
-            subscriptionRepository, paymentRepository, timeBandRepository, clock);
+            subscriptionRepository, membershipFreezeService, paymentRepository, timeBandRepository, clock);
 
         member = new Member();
         member.setId(memberId);

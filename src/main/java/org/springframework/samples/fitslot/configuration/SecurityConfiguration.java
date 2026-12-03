@@ -208,6 +208,40 @@ public class SecurityConfiguration {
                     GYM_OWNER
                 )
 
+                // Members can only retrieve their own certificate via /me.
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/members/me/medical-certificate"
+                )
+                .hasAuthority(MEMBER)
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/members/me/membership"
+                )
+                .hasAuthority(MEMBER)
+
+                // Member profiles are readable by gym owners, administrators
+                // and receptionists; medical documents remain restricted.
+                .requestMatchers(
+                    "/api/v1/members/*/medical-certificates/**"
+                )
+                .hasAnyAuthority(ADMIN, RECEPTIONIST)
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/v1/members",
+                    "/api/v1/members/*",
+                    "/api/v1/members/*/remaining-passes"
+                )
+                .hasAnyAuthority(GYM_OWNER, ADMIN, RECEPTIONIST)
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/members/me/membership/freezes"
+                )
+                .hasAuthority(MEMBER)
+
                 // Member management
                 .requestMatchers("/api/v1/members/**")
                 .hasAnyAuthority(ADMIN, RECEPTIONIST)
@@ -218,12 +252,6 @@ public class SecurityConfiguration {
 
                 // Payments
                 .requestMatchers("/api/v1/payments/**")
-                .hasAnyAuthority(ADMIN, RECEPTIONIST)
-
-                // Medical certificates
-                .requestMatchers(
-                    "/api/v1/members/*/medical-certificates/**"
-                )
                 .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
                 // Membership tiers - Read

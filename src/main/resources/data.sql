@@ -37,18 +37,18 @@ INSERT INTO appusers(id,username,password,authority) VALUES (27,'member8','$2y$1
 INSERT INTO appusers(id,username,password,authority) VALUES (28,'member9','$2y$10$e.H24HBrSx3nvBr28dxii.qjeiw8ar.zrLqu6FWmQXOg1fXanL8Wq',5);
 INSERT INTO appusers(id,username,password,authority) VALUES (29,'member10','$2y$10$e.H24HBrSx3nvBr28dxii.qjeiw8ar.zrLqu6FWmQXOg1fXanL8Wq',5);
 
-INSERT INTO members (id, first_name, last_name, email, telephone, status)
+INSERT INTO members (id, first_name, last_name, email, telephone, status, user_id)
 VALUES
-(1, 'James', 'Smith', 'james.smith@example.com', '2025550101', 'ACTIVE'),
-(2, 'Emily', 'Johnson', 'emily.johnson@example.com', '2025550102', 'ACTIVE'),
-(3, 'Michael', 'Brown', 'michael.brown@example.com', '2025550103', 'ACTIVE'),
-(4, 'Olivia', 'Williams', 'olivia.williams@example.com', '2025550104', 'ACTIVE'),
-(5, 'William', 'Jones', 'william.jones@example.com', '2025550105', 'ACTIVE'),
-(6, 'Sophia', 'Taylor', 'sophia.taylor@example.com', '2025550106', 'ACTIVE'),
-(7, 'Daniel', 'Anderson', 'daniel.anderson@example.com', '2025550107', 'ACTIVE'),
-(8, 'Charlotte', 'Wilson', 'charlotte.wilson@example.com', '2025550108', 'ACTIVE'),
-(9, 'Benjamin', 'Thomas', 'benjamin.thomas@example.com', '2025550109', 'ACTIVE'),
-(10, 'Isabella', 'Martin', 'isabella.martin@example.com', '2025550110', 'ACTIVE');
+(1, 'James', 'Smith', 'james.smith@example.com', '2025550101', 'ACTIVE', 20),
+(2, 'Emily', 'Johnson', 'emily.johnson@example.com', '2025550102', 'ACTIVE', 21),
+(3, 'Michael', 'Brown', 'michael.brown@example.com', '2025550103', 'ACTIVE', 22),
+(4, 'Olivia', 'Williams', 'olivia.williams@example.com', '2025550104', 'ACTIVE', 23),
+(5, 'William', 'Jones', 'william.jones@example.com', '2025550105', 'ACTIVE', 24),
+(6, 'Sophia', 'Taylor', 'sophia.taylor@example.com', '2025550106', 'ACTIVE', 25),
+(7, 'Daniel', 'Anderson', 'daniel.anderson@example.com', '2025550107', 'ACTIVE', 26),
+(8, 'Charlotte', 'Wilson', 'charlotte.wilson@example.com', '2025550108', 'ACTIVE', 27),
+(9, 'Benjamin', 'Thomas', 'benjamin.thomas@example.com', '2025550109', 'ACTIVE', 28),
+(10, 'Isabella', 'Martin', 'isabella.martin@example.com', '2025550110', 'ACTIVE', 29);
 
 INSERT INTO membership_tiers
 (id, name, price, duration_days, entry_quota, time_band)
@@ -109,11 +109,11 @@ VALUES
     (1, 1, 1, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
     (2, 2, 2, '2026-01-01', '2026-12-31', NULL, 0, 'ACTIVE'),
     (3, 3, 1, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
-    (4, 4, 3, '2026-11-01', '2026-11-30', 10, 0, 'ACTIVE'),
+    (4, 4, 3, '2026-11-01', '2027-01-30', 10, 0, 'ACTIVE'),
     (5, 5, 4, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
     (6, 6, 1, '2026-09-01', '2026-09-30', NULL, 0, 'EXPIRED'),
     (7, 7, 2, '2026-01-01', '2026-12-31', NULL, 10, 'FROZEN'),
-    (8, 8, 3, '2026-11-01', '2026-11-30', 0, 0, 'ACTIVE'),
+    (8, 8, 3, '2026-11-01', '2027-01-30', 0, 0, 'ACTIVE'),
     (9, 9, 1, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE'),
     (10, 10, 4, '2026-11-01', '2026-11-30', NULL, 0, 'ACTIVE');
 

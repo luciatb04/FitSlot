@@ -19,6 +19,16 @@ public interface MemberSubscriptionRepository
             Integer memberId,
             SubscriptionStatus status);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT s FROM MemberSubscription s
+            WHERE s.id = :subscriptionId
+            AND s.member.id = :memberId
+            """)
+    Optional<MemberSubscription> findByIdAndMember_IdForUpdate(
+            @Param("subscriptionId") Integer subscriptionId,
+            @Param("memberId") Integer memberId);
+
     Optional<MemberSubscription> findFirstByMember_IdAndStatusOrderByEndDateDesc(
             Integer memberId,
             SubscriptionStatus status);

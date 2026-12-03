@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -15,10 +16,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.samples.fitslot.auth.AuthService;
+import org.springframework.samples.fitslot.auth.payload.request.SignupRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.samples.fitslot.member.Member;
+import org.springframework.samples.fitslot.member.MemberRepository;
 import org.springframework.samples.fitslot.member.MemberRequest;
 import org.springframework.samples.fitslot.member.MemberService;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -36,6 +41,12 @@ class MedicalCertificateControllerTests {
 
     @Autowired
     private MemberService memberService;
+
+    @Autowired
+    private AuthService authService;
+
+    @Autowired
+    private MemberRepository memberRepository;
 
     @Autowired
     private MedicalCertificateRepository certificateRepository;
@@ -108,6 +119,51 @@ class MedicalCertificateControllerTests {
     }
 
     @Test
+    void memberCanOnlyViewTheirOwnCertificateAndExpiryDateIsInclusive() throws Exception {
+        MemberAccount account = createMemberAccount();
+        MemberAccount otherAccount = createMemberAccount();
+        LocalDate today = LocalDate.now();
+        createCertificate(account.member(), today.minusDays(30), today);
+        createCertificate(otherAccount.member(), today.minusDays(30), today.plusDays(30));
+
+        mockMvc.perform(get("/api/v1/members/me/medical-certificate")
+                .with(user(account.username()).authorities(new SimpleGrantedAuthority("MEMBER"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.memberId").value(account.member().getId()))
+            .andExpect(jsonPath("$.issueDate").value(today.minusDays(30).toString()))
+            .andExpect(jsonPath("$.expiryDate").value(today.toString()))
+            .andExpect(jsonPath("$.validity").value("VALID"));
+
+        mockMvc.perform(get(baseUrl(otherAccount.member()))
+                .with(user(account.username()).authorities(new SimpleGrantedAuthority("MEMBER"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reportsMissingCertificateWithoutReturningAnError() throws Exception {
+        MemberAccount account = createMemberAccount();
+
+        mockMvc.perform(get("/api/v1/members/me/medical-certificate")
+                .with(user(account.username()).authorities(new SimpleGrantedAuthority("MEMBER"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.memberId").value(account.member().getId()))
+            .andExpect(jsonPath("$.id").doesNotExist())
+            .andExpect(jsonPath("$.issueDate").doesNotExist())
+            .andExpect(jsonPath("$.expiryDate").doesNotExist())
+            .andExpect(jsonPath("$.validity").value("MISSING"));
+    }
+
+    @Test
+    void seededMemberAccountCanViewItsLinkedCertificate() throws Exception {
+        mockMvc.perform(get("/api/v1/members/me/medical-certificate")
+                .with(user("member1").authorities(new SimpleGrantedAuthority("MEMBER"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.memberId").value(1))
+            .andExpect(jsonPath("$.expiryDate").value("2027-01-01"))
+            .andExpect(jsonPath("$.validity").value("VALID"));
+    }
+
+    @Test
     @WithMockUser(authorities = "RECEPTIONIST")
     void updatesExistingCertificateDatesWithoutCreatingAnotherRecord() throws Exception {
         Member member = createMember();
@@ -146,7 +202,32 @@ class MedicalCertificateControllerTests {
         return memberService.create(new MemberRequest("Ada", "Lovelace", email, null));
     }
 
+    private MemberAccount createMemberAccount() {
+        String username = "certificate-member-" + UUID.randomUUID();
+        SignupRequest request = new SignupRequest();
+        request.setUsername(username);
+        request.setPassword("test-password");
+        request.setAuthority("member");
+        request.setFirstName("Ada");
+        request.setLastName("Lovelace");
+        request.setEmail(username + "@example.com");
+        authService.createUser(request);
+        Member member = memberRepository.findByUser_Username(username).orElseThrow();
+        return new MemberAccount(member, username);
+    }
+
+    private MedicalCertificate createCertificate(Member member, LocalDate issueDate, LocalDate expiryDate) {
+        MedicalCertificate certificate = new MedicalCertificate();
+        certificate.setMember(member);
+        certificate.setIssueDate(issueDate);
+        certificate.setExpiryDate(expiryDate);
+        return certificateRepository.save(certificate);
+    }
+
     private String baseUrl(Member member) {
         return "/api/v1/members/" + member.getId() + "/medical-certificates";
+    }
+
+    private record MemberAccount(Member member, String username) {
     }
 }

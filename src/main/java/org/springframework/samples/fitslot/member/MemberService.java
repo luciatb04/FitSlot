@@ -30,6 +30,12 @@ public class MemberService {
             .orElseThrow(() -> new ResourceNotFoundException("Member", "ID", id));
     }
 
+    @Transactional(readOnly = true)
+    public Member findByUsername(String username) {
+        return memberRepository.findByUser_Username(username)
+            .orElseThrow(() -> new ResourceNotFoundException("Member", "username", username));
+    }
+
     @Transactional
     public Member create(MemberRequest request) {
         String email = normalizeEmail(request.email());
