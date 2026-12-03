@@ -417,6 +417,38 @@
   margin: 0 0 22px;
 }
 
+.fm-alert-info,
+.fm-alert-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fm-alert-info {
+  border: 1px solid #c9dbf6;
+  background: #f0f6ff;
+  color: #244b7d;
+}
+
+.fm-alert-warning {
+  border: 1px solid #f1d38b;
+  background: #fff8e6;
+  color: #704d00;
+}
+
+.fm-pass-balance {
+  padding: 22px 0 0;
+}
+
+.fm-pass-balance .fm-section-title {
+  margin-bottom: 12px;
+}
+
+.fm-pass-balance .fm-alert,
+.fm-pass-balance .fm-empty {
+  margin: 0 0 22px;
+}
+
 .fm-profile-header {
   display: flex;
   align-items: center;

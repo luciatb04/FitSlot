@@ -36,6 +36,7 @@ function AppNavbar() {
     let rightLinks = <></>;
     let publicLinks = <></>;
     let receptionistLinks = <></>;
+    let adminLinks = <></>;
 
     roles.forEach((role) => {
         if (role === "INSTRUCTOR") {
@@ -159,9 +160,23 @@ function AppNavbar() {
                 </>
             );
         }
+        if (role === "ADMIN") {
+            adminLinks = (
+                <NavItem>
+                    <NavLink className="navbar-link-custom" tag={Link} to="/members">
+                        Members
+                    </NavLink>
+                </NavItem>
+            );
+        }
         if (role === "GYM_OWNER") {
             ownerLinks = (
                 <>
+                    <NavItem>
+                        <NavLink className="navbar-link-custom" tag={Link} to="/members">
+                            Members
+                        </NavLink>
+                    </NavItem>
                     <NavItem>
                         <NavLink className="navbar-link-custom" tag={Link} to="/membership-services">
                             Memberships
@@ -267,6 +282,7 @@ function AppNavbar() {
                         {instructorLinks}
                         {memberLinks}
                         {receptionistLinks}
+                        {adminLinks}
                     </Nav>
 
                     {jwt && rightLinks}

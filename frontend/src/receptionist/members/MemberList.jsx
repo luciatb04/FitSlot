@@ -12,7 +12,7 @@ function apiErrorMessage(error) {
   return "Unable to load members. Please try again.";
 }
 
-export default function MemberList() {
+export default function MemberList({ readOnly = false }) {
   const [members, setMembers] = useState([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -79,7 +79,11 @@ export default function MemberList() {
           <div>
             <p className="fm-eyebrow">RECEPTION / MEMBERS</p>
             <h1>Members</h1>
-            <p className="fm-subtitle">View and manage members' contact details.</p>
+            <p className="fm-subtitle">
+              {readOnly
+                ? "View member contact details and remaining passes."
+                : "View and manage members' contact details."}
+            </p>
           </div>
         </header>
 
@@ -160,7 +164,7 @@ export default function MemberList() {
                               to={`/members/${member.id}/edit`}
                               className="fm-button fm-button-edit"
                             >
-                              Edit
+                              {readOnly ? "View" : "Edit"}
                             </Link>
                           </td>
                         </tr>

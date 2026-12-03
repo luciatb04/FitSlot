@@ -16,6 +16,7 @@ import org.springframework.samples.fitslot.medicalcertificate.MedicalCertificate
 import org.springframework.samples.fitslot.medicalcertificate.MedicalCertificateService;
 import org.springframework.samples.fitslot.membership.MemberSubscription;
 import org.springframework.samples.fitslot.membership.MemberSubscriptionRepository;
+import org.springframework.samples.fitslot.membership.MembershipFreezeService;
 import org.springframework.samples.fitslot.membership.MembershipTier;
 import org.springframework.samples.fitslot.membership.ServiceType;
 import org.springframework.samples.fitslot.membership.SubscriptionStatus;
@@ -35,6 +36,7 @@ public class AccessService {
     private final MemberService memberService;
     private final MedicalCertificateService certificateService;
     private final MemberSubscriptionRepository subscriptionRepository;
+    private final MembershipFreezeService membershipFreezeService;
     private final PaymentRecordRepository paymentRepository;
     private TimeBandConfigurationRepository timeBandRepository = null;
     private final Clock clock;
@@ -44,6 +46,7 @@ public class AccessService {
             MemberService memberService,
             MedicalCertificateService certificateService,
             MemberSubscriptionRepository subscriptionRepository,
+            MembershipFreezeService membershipFreezeService,
             PaymentRecordRepository paymentRepository,
             TimeBandConfigurationRepository timeBandRepository,
             Clock clock) {
@@ -52,6 +55,7 @@ public class AccessService {
         this.memberService = memberService;
         this.certificateService = certificateService;
         this.subscriptionRepository = subscriptionRepository;
+        this.membershipFreezeService = membershipFreezeService;
         this.paymentRepository = paymentRepository;
         this.timeBandRepository = timeBandRepository;
         this.clock = clock;
@@ -92,7 +96,7 @@ public class AccessService {
                 "ALLOWED");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AccessValidationResponse validateAccess(
             Integer memberId,
             ServiceType serviceAccessed) {
@@ -134,6 +138,7 @@ public class AccessService {
             LocalDateTime now,
             boolean lockSubscriptions) {
         Member member = memberService.findById(memberId);
+        membershipFreezeService.synchronizeFreezeStatus(memberId, now.toLocalDate());
 
         if (member.getStatus() != MemberStatus.ACTIVE) {
             return AccessDecision.denied(member, now, "Member is inactive");
@@ -259,10 +264,11 @@ public class AccessService {
                         false).authorized();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CheckInInfoResponse getCheckInInfo(Integer memberId) {
 
         Member member = memberService.findById(memberId);
+        membershipFreezeService.synchronizeFreezeStatus(memberId, LocalDate.now(clock));
 
         MedicalCertificate certificate = certificateService.findLatest(member.getId());
 
@@ -279,6 +285,7 @@ public class AccessService {
                 case VALID -> null;
                 case EXPIRED -> "Medical certificate has expired";
                 case NOT_YET_VALID -> "Medical certificate is not valid yet";
+                case MISSING -> "No medical certificate registered";
             };
             certificateInfo = new CheckInInfoResponse.MedicalCertificateInfo(
                     certificate.getExpiryDate(),

@@ -13,7 +13,6 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -47,7 +46,6 @@ public class MemberSubscription extends BaseEntity {
     private Integer remainingEntries;
 
     @Min(0)
-    @Max(30)
     @Column(nullable = false)
     private Integer frozenDaysUsed = 0;
 

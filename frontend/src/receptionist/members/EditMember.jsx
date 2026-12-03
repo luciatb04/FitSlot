@@ -28,13 +28,13 @@ function apiErrorMessage(error) {
     const status = error.response?.status;
     if (status === 400) return "Please check the information you entered.";
     if (status === 401) return "Your session has expired. Please sign in again.";
-    if (status === 403) return "You do not have permission to edit members.";
+    if (status === 403) return "You do not have permission to view this member.";
     if (status === 404) return "This member does not exist.";
     if (status === 409) return "This email address is already registered to another member.";
     return "The operation could not be completed. Please try again.";
 }
 
-export default function EditMember() {
+export default function EditMember({ readOnly = false }) {
     const { id } = useParams();
     const [form, setForm] = useState(EMPTY_FORM);
     const [original, setOriginal] = useState(EMPTY_FORM);
@@ -44,6 +44,9 @@ export default function EditMember() {
     const [formError, setFormError] = useState("");
     const [success, setSuccess] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
+    const [passBalance, setPassBalance] = useState(null);
+    const [passStatus, setPassStatus] = useState("loading");
+    const [passReloadKey, setPassReloadKey] = useState(0);
     const navigate = useNavigate();
 
 
@@ -73,6 +76,39 @@ export default function EditMember() {
         loadMember();
         return () => { active = false; };
     }, [id, reloadKey]);
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadRemainingPasses() {
+            setPassStatus("loading");
+            setPassBalance(null);
+            try {
+                const response = await api.get(`/members/${id}/remaining-passes`);
+                const balance = response.data;
+                if (!Number.isInteger(balance?.remainingPasses)
+                    || !Number.isInteger(balance?.totalPasses)
+                    || balance.remainingPasses < 0
+                    || balance.remainingPasses > balance.totalPasses) {
+                    throw new Error("The remaining-passes response is invalid");
+                }
+                if (active) {
+                    setPassBalance(balance);
+                    setPassStatus("loaded");
+                }
+            } catch (error) {
+                if (!active) return;
+                const hasNoActiveEntrySubscription =
+                    error.response?.status === 409
+                    && error.response?.data?.message
+                        === "Member does not have an active pay-per-visit subscription";
+                setPassStatus(hasNoActiveEntrySubscription ? "not-applicable" : "error");
+            }
+        }
+
+        loadRemainingPasses();
+        return () => { active = false; };
+    }, [id, passReloadKey]);
 
     const hasChanges = useMemo(() => {
         const current = normalizedForm(form);
@@ -134,14 +170,18 @@ export default function EditMember() {
                 <nav className="fm-breadcrumb" aria-label="Breadcrumb">
                     <Link to="/members">Members</Link>
                     <span aria-hidden="true">/</span>
-                    <span>Edit member</span>
+                    <span>{readOnly ? "Member profile" : "Edit member"}</span>
                 </nav>
 
                 <header className="fm-page-header">
                     <div>
                         <p className="fm-eyebrow">MEMBER PROFILE</p>
-                        <h1>Edit member</h1>
-                        <p className="fm-subtitle">Update personal and contact information.</p>
+                        <h1>{readOnly ? "Member profile" : "Edit member"}</h1>
+                        <p className="fm-subtitle">
+                            {readOnly
+                                ? "View personal details and the current pass balance."
+                                : "Update personal and contact information."}
+                        </p>
                     </div>
                     <Link to="/members" className="fm-button fm-button-secondary">← Back to members</Link>
                 </header>
@@ -165,6 +205,45 @@ export default function EditMember() {
                                 </div>
                             </div>
 
+                            <section className="fm-pass-balance" aria-labelledby="remaining-passes-heading">
+                                <h3 id="remaining-passes-heading" className="fm-section-title">
+                                    Remaining passes
+                                </h3>
+                                {passStatus === "loading" && (
+                                    <p className="fm-empty" role="status">Loading remaining passes...</p>
+                                )}
+                                {passStatus === "loaded" && passBalance && (
+                                    <div
+                                        className={`fm-alert ${passBalance.remainingPasses === 0
+                                            ? "fm-alert-warning"
+                                            : "fm-alert-info"}`}
+                                        role={passBalance.remainingPasses === 0 ? "alert" : "status"}
+                                    >
+                                        <strong>{passBalance.remainingPasses} of {passBalance.totalPasses} passes remaining</strong>
+                                        <span>{passBalance.tierName}</span>
+                                        {passBalance.remainingPasses === 0 && (
+                                            <span>No passes remain on this subscription.</span>
+                                        )}
+                                    </div>
+                                )}
+                                {passStatus === "not-applicable" && (
+                                    <p className="fm-alert fm-alert-info" role="status">
+                                        This member does not have an active pay-per-visit subscription.
+                                    </p>
+                                )}
+                                {passStatus === "error" && (
+                                    <div className="fm-alert fm-alert-error" role="alert">
+                                        Remaining passes could not be loaded.{" "}
+                                        <button
+                                            type="button"
+                                            onClick={() => setPassReloadKey((key) => key + 1)}
+                                        >
+                                            Retry
+                                        </button>
+                                    </div>
+                                )}
+                            </section>
+
                             {formError && <div className="fm-alert fm-alert-error" role="alert">{formError}</div>}
                             {success && <div className="fm-alert fm-alert-success" role="status">{success}</div>}
 
@@ -173,11 +252,11 @@ export default function EditMember() {
                                 <div className="fm-form-grid">
                                     <label className="fm-field">
                                         <span>First name <span aria-hidden="true">*</span></span>
-                                        <input name="firstName" value={form.firstName} onChange={handleChange} autoComplete="given-name" required disabled={saving} />
+                                        <input name="firstName" value={form.firstName} onChange={handleChange} autoComplete="given-name" required disabled={saving || readOnly} />
                                     </label>
                                     <label className="fm-field">
                                         <span>Last name <span aria-hidden="true">*</span></span>
-                                        <input name="lastName" value={form.lastName} onChange={handleChange} autoComplete="family-name" required disabled={saving} />
+                                        <input name="lastName" value={form.lastName} onChange={handleChange} autoComplete="family-name" required disabled={saving || readOnly} />
                                     </label>
                                 </div>
 
@@ -185,23 +264,25 @@ export default function EditMember() {
                                 <div className="fm-form-grid">
                                     <label className="fm-field">
                                         <span>Email address <span aria-hidden="true">*</span></span>
-                                        <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" required disabled={saving} />
+                                        <input name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" required disabled={saving || readOnly} />
                                     </label>
                                     <label className="fm-field">
                                         <span>Telephone <span className="fm-optional">(optional)</span></span>
-                                        <input name="telephone" type="tel" value={form.telephone} onChange={handleChange} autoComplete="tel" disabled={saving} />
+                                        <input name="telephone" type="tel" value={form.telephone} onChange={handleChange} autoComplete="tel" disabled={saving || readOnly} />
                                     </label>
                                 </div>
 
-                                <footer className="fm-form-footer">
-                                    <span className="fm-muted fm-footer-note">* Required fields</span>
-                                    <div className="fm-form-actions">
-                                        <button type="button" className="fm-button fm-button-secondary" onClick={resetChanges} disabled={!hasChanges || saving}>Reset changes</button>
-                                        <button type="submit" className="fm-button fm-button-primary" disabled={!hasChanges || saving}>
-                                            {saving ? "Saving..." : "Save changes"}
-                                        </button>
-                                    </div>
-                                </footer>
+                                {!readOnly && (
+                                    <footer className="fm-form-footer">
+                                        <span className="fm-muted fm-footer-note">* Required fields</span>
+                                        <div className="fm-form-actions">
+                                            <button type="button" className="fm-button fm-button-secondary" onClick={resetChanges} disabled={!hasChanges || saving}>Reset changes</button>
+                                            <button type="submit" className="fm-button fm-button-primary" disabled={!hasChanges || saving}>
+                                                {saving ? "Saving..." : "Save changes"}
+                                            </button>
+                                        </div>
+                                    </footer>
+                                )}
                             </form>
                         </>
                     )}

@@ -1,0 +1,25 @@
+.membership-summary {
+  display: grid;
+  gap: 0.55rem 1rem;
+  grid-template-columns: minmax(12rem, max-content) 1fr;
+  margin: 1.25rem 0;
+}
+
+.membership-summary dt {
+  font-weight: 600;
+}
+
+.membership-summary dd {
+  margin: 0;
+}
+
+@media (max-width: 36rem) {
+  .membership-summary {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .membership-summary dd {
+    margin-bottom: 0.5rem;
+  }
+}

@@ -208,6 +208,32 @@ public class SecurityConfiguration {
                                 INSTRUCTOR,
                                 GYM_OWNER)
 
+                        // Members can retrieve only their own medical certificate
+                        // and membership through the /me endpoints.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/members/me/medical-certificate",
+                                "/api/v1/members/me/membership")
+                        .hasAuthority(MEMBER)
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/members/me/membership/freezes")
+                        .hasAuthority(MEMBER)
+
+                        // Member records are available to staff, but the
+                        // medical-certificate endpoints remain staff-restricted.
+                        .requestMatchers(
+                                "/api/v1/members/*/medical-certificates/**")
+                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/members",
+                                "/api/v1/members/*",
+                                "/api/v1/members/*/remaining-passes")
+                        .hasAnyAuthority(GYM_OWNER, ADMIN, RECEPTIONIST)
+
                         // Member management
                         .requestMatchers("/api/v1/members/**")
                         .hasAnyAuthority(ADMIN, RECEPTIONIST)
@@ -218,11 +244,6 @@ public class SecurityConfiguration {
 
                         // Payments
                         .requestMatchers("/api/v1/payments/**")
-                        .hasAnyAuthority(ADMIN, RECEPTIONIST)
-
-                        // Medical certificates
-                        .requestMatchers(
-                                "/api/v1/members/*/medical-certificates/**")
                         .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
                         // Membership tiers - Read

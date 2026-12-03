@@ -27,6 +27,8 @@ import MedicalCertificateManagement from "./receptionist/medicalCertificates/Med
 import CheckIn from "./receptionist/checkIn/CheckIn";
 import PaymentManagement from "./receptionist/payments/PaymentManagement";
 import AvailabilityInstructor from "./instructor/availability/InstructorAvailability";
+import MemberProfile from "./member/MemberProfile";
+import MemberMembership from "./member/MemberMembership";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -57,6 +59,7 @@ function App() {
   let publicRoutes = <></>;
   let gymOwnerRoutes = <></>;
   let receptionistRoutes = <></>;
+  let adminRoutes = <></>;
 
   roles.forEach((role) => {
 
@@ -78,16 +81,28 @@ function App() {
           <Route path="/manage-classes/new" element={<PrivateRoute><CreateClassSession /></PrivateRoute>} />
           <Route path="/manage-classes/:id/edit" element={<PrivateRoute><EditClassSession /></PrivateRoute>} />
           <Route path="/manage-classes/:id/substitute" element={<PrivateRoute><SubstituteInstructor /></PrivateRoute>} />
+          <Route path="/members" element={<PrivateRoute><MemberList readOnly /></PrivateRoute>} />
+          <Route path="/members/:id/edit" element={<PrivateRoute><EditMember readOnly /></PrivateRoute>} />
         </>)
     }
     if (role === "MEMBER") {
       memberRoutes = (
         <>
         <Route path="/class-schedule" element={<PrivateRoute><ClassSchedule /></PrivateRoute>} />
+        <Route path="/profile" element={<PrivateRoute><MemberProfile /></PrivateRoute>} />
+        <Route path="/my-membership" element={<PrivateRoute><MemberMembership /></PrivateRoute>} />
         </>
       );
     }
 
+    if (role === "ADMIN") {
+      adminRoutes = (
+        <>
+          <Route path="/members" element={<PrivateRoute><MemberList /></PrivateRoute>} />
+          <Route path="/members/:id/edit" element={<PrivateRoute><EditMember /></PrivateRoute>} />
+        </>
+      );
+    }
 
     if (role === "RECEPTIONIST") {
     receptionistRoutes = (
@@ -191,6 +206,7 @@ return (
         {instructorRoutes}
         {gymOwnerRoutes}
         {receptionistRoutes}
+        {adminRoutes}
       </Routes>
     </ErrorBoundary>
   </div>
