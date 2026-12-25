@@ -18,6 +18,13 @@ public interface ClassSessionRepository
 
     List<ClassSession> findByDateOrderByStartTimeAsc(LocalDate date);
 
+    List<ClassSession> findByInstructor_IdOrderByDateAscStartTimeAsc(
+            Integer instructorId);
+
+    List<ClassSession> findByInstructor_IdAndDateOrderByDateAscStartTimeAsc(
+            Integer instructorId,
+            LocalDate date);
+
     @Query("""
             SELECT COUNT(cs) FROM ClassSession cs
             WHERE cs.instructor.id = :instructorId

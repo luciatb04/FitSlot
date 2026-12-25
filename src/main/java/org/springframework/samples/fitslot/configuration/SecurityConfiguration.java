@@ -198,6 +198,11 @@ public class SecurityConfiguration {
                         // Instructor information
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/v1/instructors/me/classes")
+                        .hasAuthority(INSTRUCTOR)
+
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/v1/instructors/**")
                         .authenticated()
 
