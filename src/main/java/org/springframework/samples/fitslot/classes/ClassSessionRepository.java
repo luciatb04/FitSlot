@@ -25,6 +25,10 @@ public interface ClassSessionRepository
             Integer instructorId,
             LocalDate date);
 
+    Optional<ClassSession> findByIdAndInstructor_Id(
+            Integer sessionId,
+            Integer instructorId);
+
     @Query("""
             SELECT COUNT(cs) FROM ClassSession cs
             WHERE cs.instructor.id = :instructorId

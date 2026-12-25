@@ -1,10 +1,14 @@
 package org.springframework.samples.fitslot.instructor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -14,13 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.samples.fitslot.classes.ClassReservation;
 import org.springframework.samples.fitslot.classes.ClassReservationRepository;
 import org.springframework.samples.fitslot.classes.ClassSession;
 import org.springframework.samples.fitslot.classes.ClassSessionRepository;
 import org.springframework.samples.fitslot.classes.ClassSessionStatus;
 import org.springframework.samples.fitslot.classes.ReservationStatus;
 import org.springframework.samples.fitslot.classes.Room;
+import org.springframework.samples.fitslot.exceptions.ResourceNotFoundException;
 import org.springframework.samples.fitslot.gym.Gym;
+import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.user.User;
 import org.springframework.samples.fitslot.user.UserService;
 
@@ -105,6 +112,81 @@ class InstructorClassServiceTests {
         assertEquals(ClassSessionStatus.COMPLETED, classes.get(0).status());
         verify(classSessionRepository)
                 .findByInstructor_IdOrderByDateAscStartTimeAsc(7);
+    }
+
+    @Test
+    void shouldReturnConfirmedAndWaitingListMembersForOwnedClass() {
+        ClassSession session = createSession(112, LocalDate.now().plusDays(1));
+        Member confirmedMember = new Member();
+        confirmedMember.setId(31);
+        confirmedMember.setFirstName("Ada");
+        confirmedMember.setLastName("Lovelace");
+        ClassReservation confirmedReservation = new ClassReservation();
+        confirmedReservation.setId(501);
+        confirmedReservation.setMember(confirmedMember);
+        confirmedReservation.setClassSession(session);
+        confirmedReservation.setReservationTime(
+                LocalDateTime.of(2026, 12, 1, 9, 30));
+        confirmedReservation.setStatus(ReservationStatus.CONFIRMED);
+        Member waitingMember = new Member();
+        waitingMember.setId(32);
+        waitingMember.setFirstName("Grace");
+        waitingMember.setLastName("Hopper");
+        ClassReservation waitingReservation = new ClassReservation();
+        waitingReservation.setId(502);
+        waitingReservation.setMember(waitingMember);
+        waitingReservation.setClassSession(session);
+        waitingReservation.setReservationTime(
+                LocalDateTime.of(2026, 12, 1, 9, 45));
+        waitingReservation.setStatus(ReservationStatus.WAITING_LIST);
+        when(classSessionRepository.findByIdAndInstructor_Id(112, 7))
+                .thenReturn(Optional.of(session));
+        when(classReservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        112,
+                        ReservationStatus.CONFIRMED))
+                .thenReturn(List.of(confirmedReservation));
+        when(classReservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        112,
+                        ReservationStatus.WAITING_LIST))
+                .thenReturn(List.of(waitingReservation));
+
+        List<ClassParticipantResponse> participants =
+                service.getClassParticipants(112);
+
+        assertEquals(2, participants.size());
+        assertEquals(501, participants.get(0).reservationId());
+        assertEquals(31, participants.get(0).memberId());
+        assertEquals("Ada", participants.get(0).firstName());
+        assertEquals("Lovelace", participants.get(0).lastName());
+        assertEquals(ReservationStatus.CONFIRMED, participants.get(0).status());
+        assertNull(participants.get(0).waitingListPosition());
+        assertEquals(502, participants.get(1).reservationId());
+        assertEquals("Grace", participants.get(1).firstName());
+        assertEquals(ReservationStatus.WAITING_LIST, participants.get(1).status());
+        assertEquals(1, participants.get(1).waitingListPosition());
+        verify(classSessionRepository).findByIdAndInstructor_Id(112, 7);
+        verify(classReservationRepository)
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        112,
+                        ReservationStatus.CONFIRMED);
+        verify(classReservationRepository)
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        112,
+                        ReservationStatus.WAITING_LIST);
+    }
+
+    @Test
+    void shouldNotReturnParticipantsForAClassNotAssignedToInstructor() {
+        when(classSessionRepository.findByIdAndInstructor_Id(999, 7))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.getClassParticipants(999));
+
+        verifyNoInteractions(classReservationRepository);
     }
 
     private ClassSession createSession(Integer id, LocalDate date) {

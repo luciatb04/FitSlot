@@ -7,6 +7,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.fitslot.classes.ClassSessionStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,5 +29,13 @@ public class InstructorClassController {
             @RequestParam(required = false) ClassSessionStatus status) {
 
         return ResponseEntity.ok(service.getMyClasses(date, status));
+    }
+
+    @GetMapping("/{classSessionId}/participants")
+    public ResponseEntity<List<ClassParticipantResponse>> getClassParticipants(
+            @PathVariable Integer classSessionId) {
+
+        return ResponseEntity.ok(
+                service.getClassParticipants(classSessionId));
     }
 }

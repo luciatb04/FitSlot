@@ -2,8 +2,10 @@ package org.springframework.samples.fitslot.instructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.samples.fitslot.classes.ClassReservation;
 import org.springframework.samples.fitslot.classes.ClassReservationRepository;
 import org.springframework.samples.fitslot.classes.ClassSession;
 import org.springframework.samples.fitslot.classes.ClassSessionRepository;
@@ -39,13 +41,7 @@ public class InstructorClassService {
             LocalDate date,
             ClassSessionStatus status) {
 
-        User currentUser = userService.findCurrentUser();
-        Instructor instructor = instructorRepository
-                .findInstructorByUser(currentUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Instructor",
-                        "User",
-                        currentUser.getId()));
+        Instructor instructor = getCurrentInstructor();
 
         List<ClassSession> sessions = date == null
                 ? classSessionRepository
@@ -62,6 +58,57 @@ public class InstructorClassService {
                         || ClassSessionStatus.from(session, now) == status)
                 .map(session -> toResponse(session, now))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClassParticipantResponse> getClassParticipants(
+            Integer sessionId) {
+
+        Instructor instructor = getCurrentInstructor();
+        ClassSession session = classSessionRepository
+                .findByIdAndInstructor_Id(sessionId, instructor.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Class session",
+                        "ID",
+                        sessionId));
+
+        List<ClassReservation> confirmedReservations =
+                classReservationRepository
+                        .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                                session.getId(),
+                                ReservationStatus.CONFIRMED);
+
+        List<ClassParticipantResponse> participants = new ArrayList<>(
+                confirmedReservations.stream()
+                        .map(reservation ->
+                                ClassParticipantResponse.fromEntity(
+                                        reservation,
+                                        null))
+                        .toList());
+
+        List<ClassReservation> waitingListReservations =
+                classReservationRepository
+                        .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                                session.getId(),
+                                ReservationStatus.WAITING_LIST);
+
+        for (int index = 0; index < waitingListReservations.size(); index++) {
+            participants.add(ClassParticipantResponse.fromEntity(
+                    waitingListReservations.get(index),
+                    index + 1));
+        }
+
+        return List.copyOf(participants);
+    }
+
+    private Instructor getCurrentInstructor() {
+        User currentUser = userService.findCurrentUser();
+        return instructorRepository
+                .findInstructorByUser(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Instructor",
+                        "User",
+                        currentUser.getId()));
     }
 
     private InstructorClassResponse toResponse(

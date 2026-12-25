@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -20,6 +21,7 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.samples.fitslot.classes.ClassSessionStatus;
+import org.springframework.samples.fitslot.classes.ReservationStatus;
 import org.springframework.samples.fitslot.classes.Room;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -84,5 +86,52 @@ class InstructorClassControllerTests {
                 .andExpect(jsonPath("$[0].availableSpots").value(6));
 
         verify(service).getMyClasses(date, ClassSessionStatus.UPCOMING);
+    }
+
+    @Test
+    void shouldReturnParticipantsForClass() throws Exception {
+        ClassParticipantResponse participant = new ClassParticipantResponse(
+                501,
+                31,
+                "Ada",
+                "Lovelace",
+                LocalDateTime.of(2026, 12, 1, 9, 30),
+                ReservationStatus.CONFIRMED,
+                null);
+        when(service.getClassParticipants(110))
+                .thenReturn(List.of(participant));
+
+        mockMvc.perform(get(URL + "/110/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reservationId").value(501))
+                .andExpect(jsonPath("$[0].memberId").value(31))
+                .andExpect(jsonPath("$[0].firstName").value("Ada"))
+                .andExpect(jsonPath("$[0].lastName").value("Lovelace"))
+                .andExpect(jsonPath("$[0].reservationTime")
+                        .value("2026-12-01T09:30:00"))
+                .andExpect(jsonPath("$[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$[0].waitingListPosition").doesNotExist());
+
+        verify(service).getClassParticipants(110);
+    }
+
+    @Test
+    void shouldIncludeWaitingListPositionForWaitingParticipant()
+            throws Exception {
+        ClassParticipantResponse participant = new ClassParticipantResponse(
+                502,
+                32,
+                "Grace",
+                "Hopper",
+                LocalDateTime.of(2026, 12, 1, 9, 45),
+                ReservationStatus.WAITING_LIST,
+                1);
+        when(service.getClassParticipants(110))
+                .thenReturn(List.of(participant));
+
+        mockMvc.perform(get(URL + "/110/participants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("WAITING_LIST"))
+                .andExpect(jsonPath("$[0].waitingListPosition").value(1));
     }
 }
