@@ -27,6 +27,7 @@ import MedicalCertificateManagement from "./receptionist/medicalCertificates/Med
 import CheckIn from "./receptionist/checkIn/CheckIn";
 import PaymentManagement from "./receptionist/payments/PaymentManagement";
 import AvailabilityInstructor from "./instructor/availability/InstructorAvailability";
+import InstructorClasses from "./instructor/classes/InstructorClasses";
 import MemberProfile from "./member/MemberProfile";
 import MemberMembership from "./member/MemberMembership";
 
@@ -66,6 +67,7 @@ function App() {
     if (role === "INSTRUCTOR") {
       instructorRoutes = (
         <>
+          <Route path="/myClasses" element={<PrivateRoute><InstructorClasses /></PrivateRoute>} />
           <Route path="/availability" element={<PrivateRoute><AvailabilityInstructor /></PrivateRoute>} />
         </>)
     }

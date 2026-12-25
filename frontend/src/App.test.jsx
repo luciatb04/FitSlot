@@ -57,3 +57,34 @@ describe("App receptionist membership route", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("App instructor classes route", () => {
+  test("opens the instructor's classes from the instructor route", async () => {
+    const token = `header.${btoa(
+      JSON.stringify({
+        authorities: ["INSTRUCTOR"],
+        sub: "instructor",
+      }),
+    )}.signature`;
+    vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(token);
+    server.use(
+      http.get("*/api/v1/auth/validate", () => HttpResponse.json(true)),
+      http.get("*/api/v1/instructors/me/classes", () =>
+        HttpResponse.json([]),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/myClasses"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "My Classes" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("You have no assigned classes yet."),
+    ).toBeInTheDocument();
+  });
+});
