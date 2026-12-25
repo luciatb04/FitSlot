@@ -1,0 +1,157 @@
+.member-notification-dropdown {
+  position: relative;
+}
+
+.member-notification-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.member-notification-toggle:hover,
+.member-notification-toggle:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #90ee90;
+}
+
+.member-notification-toggle:focus-visible {
+  outline: 2px solid #90ee90;
+  outline-offset: 2px;
+}
+
+.member-notification-badge {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid #212529;
+  border-radius: 999px;
+  background: #dc3545;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.member-notification-menu {
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(70vh, 540px);
+  padding: 0;
+  overflow-y: auto;
+}
+
+.member-notification-panel {
+  color: #1e293b;
+}
+
+.member-notification-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.member-notification-header h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.member-notification-header span {
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.member-notification-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-notification-item {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.member-notification-item.unread {
+  border-left: 3px solid #2563eb;
+  background: #eff6ff;
+}
+
+.member-notification-item p {
+  margin: 0 0 6px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.member-notification-item .member-notification-class,
+.member-notification-item time {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.member-notification-item button,
+.member-notification-error button {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.member-notification-item button:disabled,
+.member-notification-error button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.member-notification-message {
+  margin: 0;
+  padding: 24px 16px;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.member-notification-error {
+  padding: 12px 16px;
+  color: #991b1b;
+  font-size: 12px;
+}
+
+@media (max-width: 575px) {
+  .member-notification-menu {
+    position: fixed !important;
+    top: 68px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: calc(100vw - 24px);
+  }
+}
