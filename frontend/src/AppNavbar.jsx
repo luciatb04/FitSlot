@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import tokenService from './services/token.service';
 import { jwtDecode } from "jwt-decode";
 import { FiLogOut } from "react-icons/fi";
+import MemberNotificationBell from "./member/MemberNotificationBell";
 import logo from './static/images/logo.png';
 import './AppNavbar.css';
 
@@ -244,6 +245,8 @@ function AppNavbar() {
                     <NavLink className="navbar-link-custom profile-link" tag={Link} to="/profile">
                         Profile
                     </NavLink>
+
+                    {roles.includes("MEMBER") && <MemberNotificationBell />}
 
                     <NavLink
                         className="navbar-link-custom logout-link"

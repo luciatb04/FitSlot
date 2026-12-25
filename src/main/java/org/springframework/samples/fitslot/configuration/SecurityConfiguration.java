@@ -227,6 +227,16 @@ public class SecurityConfiguration {
                                 "/api/v1/members/me/membership/freezes")
                         .hasAuthority(MEMBER)
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/members/me/notifications")
+                        .hasAuthority(MEMBER)
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/members/me/notifications/*/read")
+                        .hasAuthority(MEMBER)
+
                         // Member records are available to staff, but the
                         // medical-certificate endpoints remain staff-restricted.
                         .requestMatchers(

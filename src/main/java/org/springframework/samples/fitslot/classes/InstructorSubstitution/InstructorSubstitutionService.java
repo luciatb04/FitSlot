@@ -14,6 +14,7 @@ import org.springframework.samples.fitslot.instructor.Instructor;
 import org.springframework.samples.fitslot.instructor.InstructorRepository;
 import org.springframework.samples.fitslot.instructor.InstructorAvailability;
 import org.springframework.samples.fitslot.instructor.InstructorAvailabilityRepository;
+import org.springframework.samples.fitslot.notification.MemberNotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,19 +26,22 @@ public class InstructorSubstitutionService {
     private final UserService userService;
     private final InstructorRepository instructorRepository;
     private final InstructorAvailabilityRepository availabilityRepository;
+    private final MemberNotificationService notificationService;
 
     public InstructorSubstitutionService(
             ClassSessionRepository classSessionRepository,
             InstructorRepository instructorRepository,
             InstructorAvailabilityRepository availabilityRepository,
             GymOwnerRepository gymOwnerRepository,
-            UserService userService) {
+            UserService userService,
+            MemberNotificationService notificationService) {
 
         this.classSessionRepository = classSessionRepository;
         this.instructorRepository = instructorRepository;
         this.availabilityRepository = availabilityRepository;
         this.gymOwnerRepository = gymOwnerRepository;
         this.userService = userService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -124,8 +128,13 @@ public class InstructorSubstitutionService {
                     "The instructor is already assigned to another class");
         }
 
+        Instructor previousInstructor = session.getInstructor();
         session.setInstructor(substitute);
         classSessionRepository.save(session);
+        notificationService.notifyInstructorChanged(
+                session,
+                previousInstructor,
+                substitute);
     }
 
     private ClassSession findSession(Integer sessionId) {

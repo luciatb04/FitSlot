@@ -24,6 +24,7 @@ import org.springframework.samples.fitslot.instructor.Instructor;
 import org.springframework.samples.fitslot.instructor.InstructorAvailability;
 import org.springframework.samples.fitslot.instructor.InstructorAvailabilityRepository;
 import org.springframework.samples.fitslot.instructor.InstructorRepository;
+import org.springframework.samples.fitslot.notification.MemberNotificationService;
 import org.springframework.samples.fitslot.user.User;
 import org.springframework.samples.fitslot.user.UserService;
 import org.springframework.security.access.AccessDeniedException;
@@ -43,6 +44,7 @@ class InstructorSubstitutionServiceTests {
     @Mock private InstructorAvailabilityRepository availabilityRepository;
     @Mock private GymOwnerRepository gymOwnerRepository;
     @Mock private UserService userService;
+    @Mock private MemberNotificationService notificationService;
 
     @InjectMocks private InstructorSubstitutionService service;
 
@@ -210,6 +212,8 @@ void shouldListOnlyAvailableInstructorsWithoutConflicts() {
 
         assertSame(substitute, session.getInstructor());
         verify(classSessionRepository).save(session);
+        verify(notificationService).notifyInstructorChanged(
+            session, currentInstructor, substitute);
         verify(classSessionRepository).countInstructorConflicts(
             2, DATE, START, END, SESSION_ID);
     }
@@ -228,6 +232,8 @@ void shouldListOnlyAvailableInstructorsWithoutConflicts() {
 
         assertEquals(2, session.getInstructor().getId());
         verify(classSessionRepository).save(session);
+        verify(notificationService).notifyInstructorChanged(
+            session, null, substitute);
     }
 
     @Test
