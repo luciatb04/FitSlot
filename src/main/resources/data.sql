@@ -264,3 +264,20 @@ VALUES
     (9002, 1, 9003, DATEADD('MINUTE', -3, CURRENT_TIMESTAMP), 'CONFIRMED', 1),
     (9003, 2, 9003, DATEADD('MINUTE', -2, CURRENT_TIMESTAMP), 'WAITING_LIST', 2),
     (9004, 4, 9003, DATEADD('MINUTE', -1, CURRENT_TIMESTAMP), 'WAITING_LIST', 4);
+
+INSERT INTO class_sessions
+    (id, name, room, instructor_id, gym_id,
+     date, start_time, end_time, max_capacity)
+VALUES
+    (9010, 'Yoga - Roster Demo',
+     'CLASS_ROOM_1', 1, 1,
+     CURRENT_DATE + 2,
+     '10:00:00', '11:00:00', 1);
+
+INSERT INTO class_reservations
+    (id, member_id, class_session_id,
+     reservation_time, status, subscription_id)
+VALUES
+    (9010, 1, 9010, DATEADD('MINUTE', -3, CURRENT_TIMESTAMP), 'CONFIRMED', 1),
+    (9011, 2, 9010, DATEADD('MINUTE', -2, CURRENT_TIMESTAMP), 'WAITING_LIST', 2),
+    (9012, 4, 9010, DATEADD('MINUTE', -1, CURRENT_TIMESTAMP), 'WAITING_LIST', 4);

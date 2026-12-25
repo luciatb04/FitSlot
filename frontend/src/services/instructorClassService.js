@@ -12,3 +12,11 @@ export async function getMyClasses(filters = {}) {
 
   return response.data;
 }
+
+export async function getClassParticipants(classSessionId) {
+  const response = await api.get(
+    `${BASE_URL}/${classSessionId}/participants`,
+  );
+
+  return response.data;
+}

@@ -98,6 +98,63 @@ describe("InstructorClasses", () => {
     ).toBeInTheDocument();
   });
 
+  test("shows confirmed participants and waiting list when a class is expanded", async () => {
+    const participantRequestUrls = [];
+    server.use(
+      http.get("*/api/v1/instructors/me/classes", () =>
+        HttpResponse.json([classItem]),
+      ),
+      http.get(
+        "*/api/v1/instructors/me/classes/110/participants",
+        ({ request }) => {
+          participantRequestUrls.push(new URL(request.url));
+          return HttpResponse.json([
+            {
+              reservationId: 501,
+              memberId: 31,
+              firstName: "Ada",
+              lastName: "Lovelace",
+              status: "CONFIRMED",
+              waitingListPosition: null,
+            },
+            {
+              reservationId: 502,
+              memberId: 32,
+              firstName: "Grace",
+              lastName: "Hopper",
+              status: "WAITING_LIST",
+              waitingListPosition: 1,
+            },
+          ]);
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(<InstructorClasses />);
+
+    await screen.findByRole("row", { name: /Yoga/ });
+    await user.click(
+      screen.getByRole("button", {
+        name: "View participants for Yoga",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Confirmed participants (1)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Waiting list (1)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Grace Hopper")).toBeInTheDocument();
+    expect(participantRequestUrls.at(-1).pathname).toBe(
+      "/api/v1/instructors/me/classes/110/participants",
+    );
+  });
+
   test("shows the backend error and allows retrying", async () => {
     let requestCount = 0;
     server.use(
