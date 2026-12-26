@@ -99,6 +99,16 @@ function AppNavbar() {
                             My Membership
                         </NavLink>
                     </NavItem>
+
+                    <NavItem>
+                        <NavLink
+                            className="navbar-link-custom"
+                            tag={Link}
+                            to="/my-questions"
+                        >
+                            My Questions
+                        </NavLink>
+                    </NavItem>
                 </>
             );
         }

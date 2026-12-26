@@ -30,6 +30,7 @@ import AvailabilityInstructor from "./instructor/availability/InstructorAvailabi
 import InstructorClasses from "./instructor/classes/InstructorClasses";
 import MemberProfile from "./member/MemberProfile";
 import MemberMembership from "./member/MemberMembership";
+import MemberQuestions from "./member/MemberQuestions";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -93,6 +94,7 @@ function App() {
         <Route path="/class-schedule" element={<PrivateRoute><ClassSchedule /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><MemberProfile /></PrivateRoute>} />
         <Route path="/my-membership" element={<PrivateRoute><MemberMembership /></PrivateRoute>} />
+        <Route path="/my-questions" element={<PrivateRoute><MemberQuestions /></PrivateRoute>} />
         </>
       );
     }

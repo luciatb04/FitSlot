@@ -88,3 +88,37 @@ describe("App instructor classes route", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("App member questions route", () => {
+  test("opens question history for members", async () => {
+    const token = `header.${btoa(
+      JSON.stringify({
+        authorities: ["MEMBER"],
+        sub: "member",
+      }),
+    )}.signature`;
+    vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(token);
+    server.use(
+      http.get("*/api/v1/auth/validate", () => HttpResponse.json(true)),
+      http.get("*/api/v1/members/me/questions", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("*/api/v1/members/me/notifications", () =>
+        HttpResponse.json([]),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/my-questions"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Ask the gym" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "My Questions" }),
+    ).toHaveAttribute("href", "/my-questions");
+  });
+});
