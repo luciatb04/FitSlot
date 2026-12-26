@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.samples.fitslot.classes.ClassReservation;
 import org.springframework.samples.fitslot.classes.ClassReservationRepository;
 import org.springframework.samples.fitslot.classes.ClassSession;
@@ -12,10 +13,12 @@ import org.springframework.samples.fitslot.classes.ClassSessionRepository;
 import org.springframework.samples.fitslot.classes.ClassSessionStatus;
 import org.springframework.samples.fitslot.classes.ReservationStatus;
 import org.springframework.samples.fitslot.exceptions.ResourceNotFoundException;
+import org.springframework.samples.fitslot.notification.MemberNotificationService;
 import org.springframework.samples.fitslot.user.User;
 import org.springframework.samples.fitslot.user.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class InstructorClassService {
@@ -24,16 +27,19 @@ public class InstructorClassService {
     private final ClassSessionRepository classSessionRepository;
     private final ClassReservationRepository classReservationRepository;
     private final UserService userService;
+    private final MemberNotificationService notificationService;
 
     public InstructorClassService(
             InstructorRepository instructorRepository,
             ClassSessionRepository classSessionRepository,
             ClassReservationRepository classReservationRepository,
-            UserService userService) {
+            UserService userService,
+            MemberNotificationService notificationService) {
         this.instructorRepository = instructorRepository;
         this.classSessionRepository = classSessionRepository;
         this.classReservationRepository = classReservationRepository;
         this.userService = userService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -99,6 +105,64 @@ public class InstructorClassService {
         }
 
         return List.copyOf(participants);
+    }
+
+    @Transactional
+    public void cancelClass(Integer sessionId) {
+        Instructor instructor = getCurrentInstructor();
+        ClassSession session = classSessionRepository
+                .findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Class session",
+                        "ID",
+                        sessionId));
+
+        if (session.getInstructor() == null
+                || !instructor.getId().equals(
+                        session.getInstructor().getId())) {
+            throw new ResourceNotFoundException(
+                    "Class session",
+                    "ID",
+                    sessionId);
+        }
+
+        if (session.isCancelled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Class session is already cancelled");
+        }
+
+        LocalDateTime start = LocalDateTime.of(
+                session.getDate(),
+                session.getStartTime());
+        if (!LocalDateTime.now().isBefore(start)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A class that has already started cannot be cancelled");
+        }
+
+        List<ClassReservation> activeReservations = new ArrayList<>(
+                classReservationRepository
+                        .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                                sessionId,
+                                ReservationStatus.CONFIRMED));
+        activeReservations.addAll(classReservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        sessionId,
+                        ReservationStatus.WAITING_LIST));
+
+        notificationService.notifyClassCancelled(
+                session,
+                activeReservations);
+
+        activeReservations.forEach(reservation ->
+                reservation.setStatus(ReservationStatus.CANCELLED));
+        if (!activeReservations.isEmpty()) {
+            classReservationRepository.saveAll(activeReservations);
+        }
+
+        session.setCancelled(true);
+        classSessionRepository.save(session);
     }
 
     private Instructor getCurrentInstructor() {

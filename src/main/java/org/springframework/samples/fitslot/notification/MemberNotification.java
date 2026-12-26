@@ -49,8 +49,7 @@ public class MemberNotification extends BaseEntity {
     @Column(name = "previous_instructor_name")
     private String previousInstructorName;
 
-    @NotNull
-    @Column(name = "new_instructor_name", nullable = false)
+    @Column(name = "new_instructor_name")
     private String newInstructorName;
 
     @NotNull

@@ -20,3 +20,7 @@ export async function getClassParticipants(classSessionId) {
 
   return response.data;
 }
+
+export async function cancelClass(classSessionId) {
+  await api.post(`${BASE_URL}/${classSessionId}/cancel`);
+}

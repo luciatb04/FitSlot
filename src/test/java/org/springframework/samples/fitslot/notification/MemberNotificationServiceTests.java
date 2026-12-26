@@ -2,6 +2,7 @@ package org.springframework.samples.fitslot.notification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
@@ -171,6 +172,40 @@ class MemberNotificationServiceTests {
                 instructor("Helen", "Leary"));
 
         org.mockito.Mockito.verifyNoInteractions(notificationRepository);
+    }
+
+    @Test
+    void shouldNotifyOnlyActiveBookingsWhenClassIsCancelled() {
+        ClassSession session = classSession();
+        ClassReservation confirmed = reservation(
+                51, member(1, "Ada", "Lovelace"), session,
+                ReservationStatus.CONFIRMED);
+        ClassReservation waiting = reservation(
+                52, member(2, "Grace", "Hopper"), session,
+                ReservationStatus.WAITING_LIST);
+        ClassReservation cancelled = reservation(
+                53, member(3, "Katherine", "Johnson"), session,
+                ReservationStatus.CANCELLED);
+
+        service.notifyClassCancelled(
+                session,
+                List.of(confirmed, waiting, cancelled));
+
+        org.mockito.ArgumentCaptor<Iterable<MemberNotification>> captor =
+                org.mockito.ArgumentCaptor.forClass(Iterable.class);
+        verify(notificationRepository).saveAll(captor.capture());
+        List<MemberNotification> saved = toList(captor.getValue());
+
+        assertEquals(2, saved.size());
+        assertEquals(1, saved.get(0).getMember().getId());
+        assertEquals(2, saved.get(1).getMember().getId());
+        assertEquals(
+                "The class Yoga on 2027-01-03 at 10:00 has been cancelled.",
+                saved.get(0).getMessage());
+        assertEquals(
+                LocalDateTime.of(2026, 12, 25, 15, 0),
+                saved.get(0).getCreatedAt());
+        assertNull(saved.get(0).getNewInstructorName());
     }
 
     @Test

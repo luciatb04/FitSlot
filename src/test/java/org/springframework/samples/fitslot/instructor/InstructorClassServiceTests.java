@@ -28,6 +28,7 @@ import org.springframework.samples.fitslot.classes.Room;
 import org.springframework.samples.fitslot.exceptions.ResourceNotFoundException;
 import org.springframework.samples.fitslot.gym.Gym;
 import org.springframework.samples.fitslot.member.Member;
+import org.springframework.samples.fitslot.notification.MemberNotificationService;
 import org.springframework.samples.fitslot.user.User;
 import org.springframework.samples.fitslot.user.UserService;
 
@@ -46,6 +47,9 @@ class InstructorClassServiceTests {
     @Mock
     private UserService userService;
 
+    @Mock
+    private MemberNotificationService notificationService;
+
     private InstructorClassService service;
     private Instructor instructor;
     private User currentUser;
@@ -56,7 +60,8 @@ class InstructorClassServiceTests {
                 instructorRepository,
                 classSessionRepository,
                 classReservationRepository,
-                userService);
+                userService,
+                notificationService);
         currentUser = new User();
         currentUser.setId(24);
         instructor = new Instructor();
@@ -187,6 +192,68 @@ class InstructorClassServiceTests {
                 () -> service.getClassParticipants(999));
 
         verifyNoInteractions(classReservationRepository);
+    }
+
+    @Test
+    void shouldCancelOwnedClassAndNotifyItsActiveReservations() {
+        ClassSession session = createSession(113, LocalDate.now().plusDays(1));
+        Member confirmedMember = new Member();
+        confirmedMember.setId(41);
+        ClassReservation confirmed = createReservation(
+                session, confirmedMember, ReservationStatus.CONFIRMED);
+        Member waitingMember = new Member();
+        waitingMember.setId(42);
+        ClassReservation waiting = createReservation(
+                session, waitingMember, ReservationStatus.WAITING_LIST);
+        when(classSessionRepository.findByIdForUpdate(113))
+                .thenReturn(Optional.of(session));
+        when(classReservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        113, ReservationStatus.CONFIRMED))
+                .thenReturn(List.of(confirmed));
+        when(classReservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        113, ReservationStatus.WAITING_LIST))
+                .thenReturn(List.of(waiting));
+
+        service.cancelClass(113);
+
+        assertEquals(ReservationStatus.CANCELLED, confirmed.getStatus());
+        assertEquals(ReservationStatus.CANCELLED, waiting.getStatus());
+        org.mockito.Mockito.verify(notificationService)
+                .notifyClassCancelled(session, List.of(confirmed, waiting));
+        verify(classReservationRepository).saveAll(List.of(confirmed, waiting));
+        verify(classSessionRepository).save(session);
+        assertEquals(ClassSessionStatus.CANCELLED,
+                ClassSessionStatus.from(session, LocalDateTime.now()));
+    }
+
+    @Test
+    void shouldNotCancelClassAssignedToAnotherInstructor() {
+        Instructor otherInstructor = new Instructor();
+        otherInstructor.setId(8);
+        ClassSession session = createSession(114, LocalDate.now().plusDays(1));
+        session.setInstructor(otherInstructor);
+        when(classSessionRepository.findByIdForUpdate(114))
+                .thenReturn(Optional.of(session));
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.cancelClass(114));
+
+        verifyNoInteractions(classReservationRepository, notificationService);
+    }
+
+    private ClassReservation createReservation(
+            ClassSession session,
+            Member member,
+            ReservationStatus status) {
+        ClassReservation reservation = new ClassReservation();
+        reservation.setMember(member);
+        reservation.setClassSession(session);
+        reservation.setStatus(status);
+        reservation.setReservationTime(LocalDateTime.now());
+        return reservation;
     }
 
     private ClassSession createSession(Integer id, LocalDate date) {

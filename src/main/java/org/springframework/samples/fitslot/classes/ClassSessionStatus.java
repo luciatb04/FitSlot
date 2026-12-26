@@ -5,11 +5,16 @@ import java.time.LocalDateTime;
 public enum ClassSessionStatus {
     UPCOMING,
     IN_PROGRESS,
-    COMPLETED;
+    COMPLETED,
+    CANCELLED;
 
     public static ClassSessionStatus from(
             ClassSession session,
             LocalDateTime currentDateTime) {
+
+        if (session.isCancelled()) {
+            return CANCELLED;
+        }
 
         LocalDateTime start = LocalDateTime.of(
                 session.getDate(),

@@ -76,6 +76,27 @@
   background: #eff6ff;
 }
 
+.instructor-classes-cancel {
+  padding: 6px 10px;
+  border: 1px solid #dc2626;
+  border-radius: 7px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.instructor-classes-cancel:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.instructor-classes-cancel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .instructor-classes-card {
   padding: 28px;
   border: 1px solid #e2e8f0;
@@ -191,6 +212,11 @@
 .instructor-classes-status.completed {
   background: #f1f5f9;
   color: #475569;
+}
+
+.instructor-classes-status.cancelled {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .instructor-classes-message {

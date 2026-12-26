@@ -7,6 +7,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.fitslot.classes.ClassSessionStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -37,5 +38,12 @@ public class InstructorClassController {
 
         return ResponseEntity.ok(
                 service.getClassParticipants(classSessionId));
+    }
+
+    @PostMapping("/{classSessionId}/cancel")
+    public ResponseEntity<Void> cancelClass(
+            @PathVariable Integer classSessionId) {
+        service.cancelClass(classSessionId);
+        return ResponseEntity.noContent().build();
     }
 }

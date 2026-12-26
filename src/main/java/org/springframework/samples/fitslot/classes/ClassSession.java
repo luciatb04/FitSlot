@@ -59,6 +59,9 @@ public class ClassSession extends BaseEntity {
     @Min(1)
     @Column(name = "max_capacity", nullable = false)
     private Integer maxCapacity;
+
+    @Column(nullable = false)
+    private boolean cancelled;
     
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "gym_id", nullable = false)

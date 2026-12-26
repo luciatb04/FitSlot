@@ -3,6 +3,7 @@ package org.springframework.samples.fitslot.instructor;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -133,5 +134,13 @@ class InstructorClassControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("WAITING_LIST"))
                 .andExpect(jsonPath("$[0].waitingListPosition").value(1));
+    }
+
+    @Test
+    void shouldCancelAnInstructorClass() throws Exception {
+        mockMvc.perform(post(URL + "/110/cancel"))
+                .andExpect(status().isNoContent());
+
+        verify(service).cancelClass(110);
     }
 }

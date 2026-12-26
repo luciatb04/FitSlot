@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import {
+  cancelClass,
   getClassParticipants,
   getMyClasses,
 } from "../../services/instructorClassService";
@@ -9,6 +10,7 @@ const STATUS_OPTIONS = [
   ["UPCOMING", "Upcoming"],
   ["IN_PROGRESS", "In progress"],
   ["COMPLETED", "Completed"],
+  ["CANCELLED", "Cancelled"],
 ];
 
 function getErrorMessage(error, resource = "classes") {
@@ -23,7 +25,24 @@ function getErrorMessage(error, resource = "classes") {
   }
 
   return error.response?.data?.message
+    || error.response?.data?.detail
     || `Unable to load your ${resource}. Please try again.`;
+}
+
+function getCancellationErrorMessage(error) {
+  const status = error.response?.status;
+
+  if (status === 401) {
+    return "Your session has expired. Please sign in again.";
+  }
+
+  if (status === 403) {
+    return "You do not have permission to cancel this class.";
+  }
+
+  return error.response?.data?.message
+    || error.response?.data?.detail
+    || "Unable to cancel this class. Please try again.";
 }
 
 function formatTime(value) {
@@ -52,6 +71,8 @@ export default function InstructorClasses() {
   const [participantsLoading, setParticipantsLoading] = useState(false);
   const [participantsError, setParticipantsError] = useState("");
   const [participantsReloadKey, setParticipantsReloadKey] = useState(0);
+  const [cancellingClassId, setCancellingClassId] = useState(null);
+  const [cancellationError, setCancellationError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -141,6 +162,29 @@ export default function InstructorClasses() {
     );
   }
 
+  async function handleCancelClass(classItem) {
+    const confirmed = window.confirm(
+      `Cancel ${classItem.name} on ${classItem.date}? Members with active bookings will be notified.`,
+    );
+    if (!confirmed) return;
+
+    setCancellingClassId(classItem.id);
+    setCancellationError("");
+    try {
+      await cancelClass(classItem.id);
+      setExpandedClassId((currentId) =>
+        currentId === classItem.id ? null : currentId,
+      );
+      setReloadKey((key) => key + 1);
+    } catch (requestError) {
+      setCancellationError(
+        getCancellationErrorMessage(requestError),
+      );
+    } finally {
+      setCancellingClassId(null);
+    }
+  }
+
   return (
     <main className="instructor-classes-page">
       <div className="instructor-classes-container">
@@ -228,6 +272,12 @@ export default function InstructorClasses() {
             </div>
           )}
 
+          {cancellationError && (
+            <div className="instructor-classes-alert" role="alert">
+              {cancellationError}
+            </div>
+          )}
+
           {loading ? (
             <p className="instructor-classes-message" role="status">
               Loading your classes...
@@ -254,6 +304,7 @@ export default function InstructorClasses() {
                     <th scope="col">Bookings</th>
                     <th scope="col">Available</th>
                     <th scope="col">Participants</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -314,10 +365,33 @@ export default function InstructorClasses() {
                               {isExpanded ? "Hide" : "View"}
                             </button>
                           </td>
+                          <td>
+                            {classItem.status === "UPCOMING" ? (
+                              <button
+                                type="button"
+                                className="instructor-classes-cancel"
+                                aria-label={`Cancel ${classItem.name}`}
+                                onClick={() =>
+                                  handleCancelClass(classItem)
+                                }
+                                disabled={
+                                  cancellingClassId === classItem.id
+                                }
+                              >
+                                {cancellingClassId === classItem.id
+                                  ? "Cancelling..."
+                                  : "Cancel class"}
+                              </button>
+                            ) : classItem.status === "CANCELLED" ? (
+                              <span>Cancelled</span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
                         </tr>
                         {isExpanded && (
                           <tr key={`${classItem.id}-participants`}>
-                            <td colSpan={8}>
+                            <td colSpan={9}>
                               <section
                                 id={`class-participants-${classItem.id}`}
                                 className="instructor-class-participants"

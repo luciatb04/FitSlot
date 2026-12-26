@@ -132,18 +132,18 @@ VALUES
     (10, 10, 10, 25.00, '2026-11-01 08:45:00', 'PENDING');
 
 INSERT INTO class_sessions
-(id, name, room, instructor_id, gym_id, date, start_time, end_time, max_capacity)
+(id, name, room, instructor_id, gym_id, date, start_time, end_time, max_capacity, cancelled)
 VALUES
-(101, 'Yoga', 'CLASS_ROOM_1', 1, 1, '2026-11-23', '09:00:00', '10:00:00', 20),
-(102, 'Pilates', 'CLASS_ROOM_2', NULL, 1, '2026-11-23', '10:00:00', '11:00:00', 15),
-(103, 'Spinning', 'CLASS_ROOM_1', 3, 1, '2026-11-23', '11:00:00', '12:00:00', 18),
-(104, 'Aqua Aerobics', 'POOL', 2, 1, '2026-11-24', '09:00:00', '10:00:00', 15),
-(105, 'Yoga', 'CLASS_ROOM_1', NULL, 1, '2026-11-24', '17:00:00', '18:00:00', 20),
-(106, 'Pilates', 'CLASS_ROOM_2', 2, 1, '2026-11-25', '10:00:00', '11:00:00', 15),
-(107, 'Spinning', 'CLASS_ROOM_1', 3, 1, '2026-11-25', '18:00:00', '19:00:00', 18),
-(108, 'Yoga', 'CLASS_ROOM_2', 1, 1, '2026-11-26', '09:00:00', '10:00:00', 20),
-(109, 'Aqua Aerobics', 'POOL', 2, 1, '2026-12-02', '11:00:00', '12:00:00', 15),
-(110, 'Pilates', 'CLASS_ROOM_1', 3, 1, '2026-12-02', '17:00:00', '18:00:00', 15);
+(101, 'Yoga', 'CLASS_ROOM_1', 1, 1, '2026-11-23', '09:00:00', '10:00:00', 20, FALSE),
+(102, 'Pilates', 'CLASS_ROOM_2', NULL, 1, '2026-11-23', '10:00:00', '11:00:00', 15, FALSE),
+(103, 'Spinning', 'CLASS_ROOM_1', 3, 1, '2026-11-23', '11:00:00', '12:00:00', 18, FALSE),
+(104, 'Aqua Aerobics', 'POOL', 2, 1, '2026-11-24', '09:00:00', '10:00:00', 15, FALSE),
+(105, 'Yoga', 'CLASS_ROOM_1', NULL, 1, '2026-11-24', '17:00:00', '18:00:00', 20, FALSE),
+(106, 'Pilates', 'CLASS_ROOM_2', 2, 1, '2026-11-25', '10:00:00', '11:00:00', 15, FALSE),
+(107, 'Spinning', 'CLASS_ROOM_1', 3, 1, '2026-11-25', '18:00:00', '19:00:00', 18, FALSE),
+(108, 'Yoga', 'CLASS_ROOM_2', 1, 1, '2026-11-26', '09:00:00', '10:00:00', 20, FALSE),
+(109, 'Aqua Aerobics', 'POOL', 2, 1, '2026-12-02', '11:00:00', '12:00:00', 15, FALSE),
+(110, 'Pilates', 'CLASS_ROOM_1', 3, 1, '2026-12-02', '17:00:00', '18:00:00', 15, FALSE);
 
 
 INSERT INTO instructor_availabilities (id, instructor_id, date, start_time, end_time)
@@ -222,22 +222,22 @@ WHERE id = 4;
 
 INSERT INTO class_sessions
     (id, name, room, instructor_id, gym_id,
-     date, start_time, end_time, max_capacity)
+         date, start_time, end_time, max_capacity, cancelled)
 VALUES
     (9001, 'Yoga - Booking Test',
      'CLASS_ROOM_1', 1, 1,
      CURRENT_DATE + 1,
-     '10:00:00', '11:00:00', 10);
+         '10:00:00', '11:00:00', 10, FALSE);
 
 
 INSERT INTO class_sessions
     (id, name, room, instructor_id, gym_id,
-     date, start_time, end_time, max_capacity)
+         date, start_time, end_time, max_capacity, cancelled)
 VALUES
     (9002, 'Pilates - Waiting List Test',
      'CLASS_ROOM_2', 2, 1,
      CURRENT_DATE + 1,
-     '12:00:00', '13:00:00', 1);
+         '12:00:00', '13:00:00', 1, FALSE);
 
 
 INSERT INTO class_reservations
@@ -250,12 +250,12 @@ VALUES
 
 INSERT INTO class_sessions
     (id, name, room, instructor_id, gym_id,
-     date, start_time, end_time, max_capacity)
+         date, start_time, end_time, max_capacity, cancelled)
 VALUES
     (9003, 'Spinning - FIFO Test',
      'CLASS_ROOM_1', 3, 1,
      CURRENT_DATE + 1,
-     '16:00:00', '17:00:00', 1);
+         '16:00:00', '17:00:00', 1, FALSE);
 
 INSERT INTO class_reservations
     (id, member_id, class_session_id,
@@ -267,12 +267,12 @@ VALUES
 
 INSERT INTO class_sessions
     (id, name, room, instructor_id, gym_id,
-     date, start_time, end_time, max_capacity)
+         date, start_time, end_time, max_capacity, cancelled)
 VALUES
     (9010, 'Yoga - Roster Demo',
      'CLASS_ROOM_1', 1, 1,
      CURRENT_DATE + 2,
-     '10:00:00', '11:00:00', 1);
+         '10:00:00', '11:00:00', 1, FALSE);
 
 INSERT INTO class_reservations
     (id, member_id, class_session_id,

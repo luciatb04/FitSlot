@@ -203,6 +203,11 @@ public class SecurityConfiguration {
                         .hasAuthority(INSTRUCTOR)
 
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/instructors/me/classes/*/cancel")
+                        .hasAuthority(INSTRUCTOR)
+
+                        .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/instructors/**")
                         .authenticated()

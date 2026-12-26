@@ -75,6 +75,12 @@ public class ClassReservationService {
                                                 HttpStatus.NOT_FOUND,
                                                 "Class session not found"));
 
+                if (session.isCancelled()) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "Class session has been cancelled");
+                }
+
                 Member member = memberRepository
                                 .findById(memberId)
                                 .orElseThrow(() -> new ResponseStatusException(

@@ -98,6 +98,42 @@ describe("InstructorClasses", () => {
     ).toBeInTheDocument();
   });
 
+  test("confirms class cancellation and refreshes its cancelled status", async () => {
+    let cancelled = false;
+    let cancellationRequests = 0;
+    server.use(
+      http.get("*/api/v1/instructors/me/classes", () =>
+        HttpResponse.json([
+          {
+            ...classItem,
+            status: cancelled ? "CANCELLED" : "UPCOMING",
+          },
+        ]),
+      ),
+      http.post("*/api/v1/instructors/me/classes/110/cancel", () => {
+        cancelled = true;
+        cancellationRequests += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    const user = userEvent.setup();
+    render(<InstructorClasses />);
+
+    await screen.findByRole("row", { name: /Yoga/ });
+    await user.click(screen.getByRole("button", { name: "Cancel Yoga" }));
+
+    expect(
+      await screen.findByRole("row", { name: /Yoga.*Cancelled/ }),
+    ).toBeInTheDocument();
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(cancellationRequests).toBe(1);
+    expect(
+      screen.queryByRole("button", { name: "Cancel Yoga" }),
+    ).not.toBeInTheDocument();
+  });
+
   test("shows confirmed participants and waiting list when a class is expanded", async () => {
     const participantRequestUrls = [];
     server.use(
