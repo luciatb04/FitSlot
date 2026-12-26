@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CLOSING_TIME, getMinDate, OPENING_TIME, validateSchedule } from "../../util/schedule";
+import TimeSelect from "../../components/TimeSelect";
+import {
+  dropPastStart, getMinDate, getTimeOptions, hasStarted, validateSchedule
+} from "../../util/schedule";
 import "./ClassSession.css";
 import {
   getClassSession,
@@ -116,10 +119,12 @@ export default function EditClassSession() {
     };
   }, [id]);
 
+  const timeOptions = getTimeOptions(form);
+
   function handleChange(event) {
     const { name, value } = event.target;
 
-    setForm((previous) => ({
+    setForm((previous) => dropPastStart({
       ...previous,
       [name]: value
     }));
@@ -447,108 +452,110 @@ export default function EditClassSession() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
-            <div className="class-form-grid">
+          {session && hasStarted(session.date, session.startTime) ? (
+            <p>This class has already started, so its schedule can no longer be changed.</p>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <div className="class-form-grid">
 
-              <div className="class-form-field">
-                <label htmlFor="class-date">
-                  Class date
-                </label>
+                <div className="class-form-field">
+                  <label htmlFor="class-date">
+                    Class date
+                  </label>
 
-                <input
-                  id="class-date"
-                  type="date"
-                  min={getMinDate()}
-                  name="date"
-                  value={form.date}
-                  onChange={handleChange}
-                  disabled={saving}
-                  required
-                />
-              </div>
+                  <input
+                    id="class-date"
+                    type="date"
+                    min={getMinDate()}
+                    name="date"
+                    value={form.date}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  />
+                </div>
 
-              <div className="class-form-field">
-                <label htmlFor="class-room">
-                  Room
-                </label>
+                <div className="class-form-field">
+                  <label htmlFor="class-room">
+                    Room
+                  </label>
 
-                <select
-                  id="class-room"
-                  name="room"
-                  value={form.room}
-                  onChange={handleChange}
-                  disabled={saving}
-                  required
-                >
-                  <option value="">
-                    Select a room
-                  </option>
-
-                  {ROOMS.map((room) => (
-                    <option
-                      key={room.value}
-                      value={room.value}
-                    >
-                      {room.label}
+                  <select
+                    id="class-room"
+                    name="room"
+                    value={form.room}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  >
+                    <option value="">
+                      Select a room
                     </option>
-                  ))}
-                </select>
+
+                    {ROOMS.map((room) => (
+                      <option
+                        key={room.value}
+                        value={room.value}
+                      >
+                        {room.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="class-form-field">
+                  <label htmlFor="class-start-time">
+                    Start time
+                  </label>
+
+                  <TimeSelect
+                    id="class-start-time"
+                    options={timeOptions.starts}
+                    placeholder="Select start time"
+                    name="startTime"
+                    value={form.startTime}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  />
+                </div>
+
+                <div className="class-form-field">
+                  <label htmlFor="class-end-time">
+                    End time
+                  </label>
+
+                  <TimeSelect
+                    id="class-end-time"
+                    options={timeOptions.ends}
+                    placeholder="Select end time"
+                    name="endTime"
+                    value={form.endTime}
+                    onChange={handleChange}
+                    disabled={saving}
+                    required
+                  />
+                </div>
               </div>
 
-              <div className="class-form-field">
-                <label htmlFor="class-start-time">
-                  Start time
-                </label>
+              <div className="class-form-actions">
+                <Link
+                  to="/manage-classes"
+                  className="fm-button fm-button-secondary"
+                >
+                  Cancel
+                </Link>
 
-                <input
-                  id="class-start-time"
-                  type="time"
-                  min={OPENING_TIME}
-                  max={CLOSING_TIME}
-                  name="startTime"
-                  value={form.startTime}
-                  onChange={handleChange}
+                <button
+                  type="submit"
+                  className="fm-button fm-button-edit"
                   disabled={saving}
-                  required
-                />
+                >
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
               </div>
-
-              <div className="class-form-field">
-                <label htmlFor="class-end-time">
-                  End time
-                </label>
-
-                <input
-                  id="class-end-time"
-                  type="time"
-                  min={OPENING_TIME}
-                  max={CLOSING_TIME}
-                  name="endTime"
-                  value={form.endTime}
-                  onChange={handleChange}
-                  disabled={saving}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="class-form-actions">
-              <Link
-                to="/manage-classes"
-                className="fm-button fm-button-secondary"
-              >
-                Cancel
-              </Link>
-
-              <button
-                type="submit"
-                className="fm-button fm-button-edit"
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save changes"}
-              </button>
-            </div>
-          </form>
+            </form>
+          )}
         </section>
 
       </div>

@@ -153,19 +153,33 @@ describe("MembershipServices", () => {
     const editSection = screen.getByRole("region", { name: "Edit services and access time" });
     await user.click(within(editSection).getByRole("checkbox", { name: "Swimming Pool" }));
     await user.click(within(editSection).getByRole("radio", { name: "Mornings only" }));
-    await user.clear(within(editSection).getByLabelText("Start time"));
-    await user.type(within(editSection).getByLabelText("Start time"), "07:00");
-    await user.clear(within(editSection).getByLabelText("End time"));
-    await user.type(within(editSection).getByLabelText("End time"), "11:30");
+    await user.selectOptions(within(editSection).getByLabelText("Start time"), "08:30");
+    await user.selectOptions(within(editSection).getByLabelText("End time"), "11:30");
     await user.click(within(editSection).getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("saved successfully");
     expect(updateRequest).toEqual({
       allowedServices: ["WEIGHT_ROOM", "POOL"],
       timeBand: "MORNINGS_ONLY",
-      startTime: "07:00",
+      startTime: "08:30",
       endTime: "11:30"
     });
+  });
+
+  test("does not allow creating and editing at the same time", async () => {
+    mockMembershipApi();
+    const user = userEvent.setup();
+    render(<MembershipServices />);
+
+    await user.click(await screen.findByRole("button", { name: "Edit membership" }));
+    expect(screen.getByRole("button", { name: "Create membership" })).toBeDisabled();
+    // The stored 00:00-23:59 band is limited to the opening hours
+    expect(await screen.findByLabelText("Start time")).toHaveValue("08:00");
+    expect(screen.getByLabelText("End time")).toHaveValue("20:00");
+
+    await user.click(screen.getByRole("button", { name: "Cancel editing" }));
+    await user.click(screen.getByRole("button", { name: "Create membership" }));
+    expect(screen.getByRole("button", { name: "Edit membership" })).toBeDisabled();
   });
 
   test("reports an error when saving membership configuration fails", async () => {

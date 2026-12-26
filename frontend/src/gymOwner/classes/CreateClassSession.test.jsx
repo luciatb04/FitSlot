@@ -33,8 +33,8 @@ async function fillRequiredFields(user) {
     screen.getByLabelText("Room"),
     "CLASS_ROOM_1"
   );
-  await user.type(screen.getByLabelText("Start time"), "10:00");
-  await user.type(screen.getByLabelText("End time"), "11:00");
+  await user.selectOptions(screen.getByLabelText("Start time"), "10:00");
+  await user.selectOptions(screen.getByLabelText("End time"), "11:00");
   await user.type(screen.getByLabelText("Maximum capacity"), "18");
 }
 

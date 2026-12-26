@@ -51,7 +51,7 @@ class TimeBandConfigurationControllerTests {
     void updatesTimeBandAndPersistsNewHours() throws Exception {
         String request = """
             {
-              "startTime": "06:30:00",
+              "startTime": "08:30:00",
               "endTime": "11:45:00"
             }
             """;
@@ -61,15 +61,26 @@ class TimeBandConfigurationControllerTests {
                 .content(request))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.timeBand").value("MORNINGS_ONLY"))
-            .andExpect(jsonPath("$.startTime").value("06:30:00"))
+            .andExpect(jsonPath("$.startTime").value("08:30:00"))
             .andExpect(jsonPath("$.endTime").value("11:45:00"));
 
         mockMvc.perform(get(BASE_URL))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.timeBand == 'MORNINGS_ONLY')].startTime")
-                .value(org.hamcrest.Matchers.hasItem("06:30:00")))
+                .value(org.hamcrest.Matchers.hasItem("08:30:00")))
             .andExpect(jsonPath("$[?(@.timeBand == 'MORNINGS_ONLY')].endTime")
                 .value(org.hamcrest.Matchers.hasItem("11:45:00")));
+    }
+
+    @Test
+    @WithMockUser(authorities = "GYM_OWNER")
+    void rejectsHoursWhenTheGymIsClosed() throws Exception {
+        mockMvc.perform(put(BASE_URL + "/FULL_DAY")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"startTime": "07:45:00", "endTime": "20:00:00"}
+                    """))
+            .andExpect(status().isBadRequest());
     }
 
     @Test

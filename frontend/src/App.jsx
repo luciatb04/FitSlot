@@ -201,7 +201,7 @@ return (
     <ErrorBoundary FallbackComponent={ErrorFallback} >
       <AppNavbar />
       <Routes>
-        <Route path="/" exact={true} element={<Home />} />
+        <Route path="/" exact={true} element={jwt ? <Navigate to="/dashboard" replace /> : <Home />} />
         {publicRoutes}
         {userRoutes}
         {memberRoutes}

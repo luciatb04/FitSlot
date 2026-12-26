@@ -1,5 +1,6 @@
 package org.springframework.samples.fitslot.gym;
 
+import jakarta.validation.constraints.Email;
 import org.springframework.samples.fitslot.gymowner.GymOwner;
 import org.springframework.samples.fitslot.model.BaseEntity;
 
@@ -36,6 +37,9 @@ public class Gym extends BaseEntity{
 	@NotEmpty
 	@Digits(fraction = 0, integer = 10)
 	private String telephone;
+
+    @Email
+	private String email;
 
     @Enumerated(EnumType.STRING)
 	@NotNull

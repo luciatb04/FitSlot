@@ -216,6 +216,10 @@ public class SecurityConfiguration {
                                 "/api/v1/instructors/**")
                         .authenticated()
 
+                        // Creating an instructor also creates their account
+                        .requestMatchers(HttpMethod.POST, "/api/v1/instructors")
+                        .hasAuthority(GYM_OWNER)
+
                         // Other instructor operations
                         .requestMatchers("/api/v1/instructors/**")
                         .hasAnyAuthority(

@@ -37,10 +37,24 @@ export function hasStarted(date, time) {
   return new Date(`${date}T${time}`) <= new Date();
 }
 
-// Valid choices for each field. A saved time outside the 15-minute steps is kept.
+export function clampToOpeningHours(time) {
+  if (time < OPENING_TIME) return OPENING_TIME;
+  return time > CLOSING_TIME ? CLOSING_TIME : time;
+}
+
+// Clears a start time that has already passed on the form's date.
+export function dropPastStart(form) {
+  return form.startTime && hasStarted(form.date, form.startTime)
+    ? { ...form, startTime: "" }
+    : form;
+}
+
+// Valid choices for each field; without a date, only the opening hours apply. A saved time outside the 15-minute steps is kept.
 export function getTimeOptions({ date, startTime, endTime }) {
   const withCurrent = (current) =>
-    current && !TIMES.includes(current) ? [...TIMES, current].sort() : TIMES;
+    current && current === clampToOpeningHours(current) && !TIMES.includes(current)
+      ? [...TIMES, current].sort()
+      : TIMES;
 
   const starts = withCurrent(startTime)
     .filter((time) => time < CLOSING_TIME && !hasStarted(date, time));

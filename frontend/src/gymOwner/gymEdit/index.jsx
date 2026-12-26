@@ -1,120 +1,68 @@
-import "../../static/css/auth/authButton.css";
-import "../../static/css/auth/authPage.css";
-import tokenService from "../../services/token.service";
-import getIdFromUrl from "../../util/getIdFromUrl";
-import getErrorModal from "../../util/getErrorModal";
-import useFetchState from "../../util/useFetchState";
-import { gymEditInputs } from "./form/gymEditInputs";
-import FormGenerator from "../../components/formGenerator/formGenerator";
-import { useState, useEffect, useRef } from "react";
-import {useNavigate} from "react-router-dom";
-
-const user = tokenService.getUser();
-const jwt = tokenService.getLocalAccessToken();
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useApiData } from "../../dashboard/shared";
+import api from "../../services/api";
+import { CLOSING_TIME, OPENING_TIME } from "../../util/schedule";
+import OwnerPage, { FormField } from "../OwnerPage";
 
 export default function EditGym() {
-  const id = getIdFromUrl(2);
-  const navigator = useNavigate();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { data, loading } = useApiData(`/gyms/${id}`);
+  const [gym, setGym] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
-  const emptyItem = {
-    id: "",
-    name: "",
-    address: "",
-    telephone: "",
-    plan: null,
-  };
-  const [message, setMessage] = useState(null);
-  const [visible, setVisible] = useState(false);
-  const [gym, setGym] = useFetchState(
-    emptyItem,
-    `/api/v1/gyms/${id}`,
-    jwt,
-    setMessage,
-    setVisible,
-    id
-  );
-  const [dataLoaded, setDataLoaded] = useState(false);
+  useEffect(() => setGym(data || null), [data]);
 
-  const editGymFormRef = useRef(null);
+  function handleChange({ target: { name, value } }) {
+    setGym((current) => ({ ...current, [name]: value }));
+    setSaveFailed(false);
+  }
 
-  function handleSubmit({ values }) {
-    if (!editGymFormRef.current.validate()) return;
-
-    if (id !== "new") {
-      fetch(`/api/v1/gyms/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${jwt}`,
-        },
-        body: JSON.stringify(values),
-      })
-      .then((res) => {
-        if (res.status === 200) {
-          navigator("/gyms");
-        }
-      })
-      .catch((err) => {
-        setMessage(err.message);
-      });;
-    } else {
-      fetch(`/api/v1/gyms`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${jwt}`,
-        },
-        body: JSON.stringify(values),
-      })
-      .then((res) => {
-        if (res.status === 201) {
-          navigator("/gyms");
-        }
-      })
-      .catch((err) => {
-        setMessage(err.message);
-      });
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await api.put(`/gyms/${id}`, gym);
+      navigate("/gyms");
+    } catch {
+      setSaveFailed(true);
+      setSaving(false);
     }
   }
 
-  useEffect(() => {
-    if (gym.id !== "") {
-      gymEditInputs.forEach((input) => {
-        input.defaultValue = gym[input.name];
-        setDataLoaded(true);
-      });
-    } else {
-      gymEditInputs.forEach((input) => {
-        input.defaultValue = "";
-      });
-    }
-  }, [gym]);
-
-  const modal = getErrorModal(setVisible, visible, message);
+  const field = (name) => ({ name, value: gym[name] ?? "", onChange: handleChange, disabled: saving, required: true });
 
   return (
-    <div className="auth-page-container">
-      {<h2>{id !== "new" ? "Edit Gym" : "Add Gym"}</h2>}
-      {modal}
-      <div className="auth-form-container">
-        {dataLoaded ? (
-          <FormGenerator
-            ref={editGymFormRef}
-            inputs={gymEditInputs}
-            onSubmit={handleSubmit}
-            buttonText="Edit"
-            buttonClassName="auth-button"
-          />
-        ) : (
-          <FormGenerator
-            ref={editGymFormRef}
-            inputs={gymEditInputs}
-            onSubmit={handleSubmit}
-            buttonText="Add"
-            buttonClassName="auth-button"
-          />
-        )}
-      </div>
-    </div>
+    <OwnerPage
+      section="GYM"
+      title="Edit gym"
+      subtitle="Update the details of your gym."
+      error={saveFailed
+        ? "The gym could not be saved. Check the details and try again."
+        : !loading && !data && "The gym could not be loaded."}
+    >
+      {loading && <p role="status">Loading gym...</p>}
+      {gym && (
+        <section className="fm-card">
+          <form className="owner-form" onSubmit={handleSubmit}>
+            <div className="class-form-grid">
+              <FormField label="Name" {...field("name")} />
+              <FormField label="Opening hours" id="hours" value={`${OPENING_TIME} – ${CLOSING_TIME}`} disabled readOnly />
+              <FormField label="Phone number" type="tel" pattern="[0-9]{9}" title="9 digits" {...field("telephone")} />
+              <FormField label="Email" type="email" {...field("email")} />
+              <FormField label="Location" {...field("address")} />
+            </div>
+            <div className="class-form-actions">
+              <Link className="fm-button fm-button-secondary" to="/gyms">Cancel</Link>
+              <button className="fm-button fm-button-primary" type="submit" disabled={saving}>
+                {saving ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+    </OwnerPage>
   );
 }

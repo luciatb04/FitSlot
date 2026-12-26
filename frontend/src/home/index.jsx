@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiActivity, FiCalendar, FiCheck, FiDroplet } from "react-icons/fi";
-import tokenService from "../services/token.service";
 import "../static/css/home/home.css";
 
 const FEATURES = [
@@ -30,7 +29,6 @@ function getPerks({ durationDays, entryQuota, timeBand, allowedServices }) {
 export default function Home() {
   const [tiers, setTiers] = useState(null);
   const [failed, setFailed] = useState(false);
-  const loggedIn = Boolean(tokenService.getLocalAccessToken());
 
   useEffect(() => {
     let active = true;
@@ -53,8 +51,8 @@ export default function Home() {
         <p>Weights, classes and pool, with a membership that fits your routine.</p>
         <div className="landing-actions">
           <a className="landing-btn" href="#prices">See prices</a>
-          <Link className="landing-btn landing-btn-outline" to={loggedIn ? "/dashboard" : "/login"}>
-            {loggedIn ? "Go to dashboard" : "Member login"}
+          <Link className="landing-btn landing-btn-outline" to="/login">
+            Member login
           </Link>
         </div>
       </section>

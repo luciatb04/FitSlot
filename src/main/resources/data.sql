@@ -8,6 +8,7 @@ INSERT INTO gym_owners(id,first_name,last_name,user_id) VALUES (1, 'John', 'Doe'
 
 INSERT INTO gyms(id, name, address, telephone, plan, gym_owner)
 VALUES (1, 'FitSlot', 'Av. Palmera, 26', '955684230', 'PLATINUM', 1);
+UPDATE gyms SET email = 'info@fitslot.example.com' WHERE id = 1;
 
 INSERT INTO authorities(id,authority) VALUES (4,'INSTRUCTOR');
 INSERT INTO authorities(id,authority) VALUES (6,'RECEPTIONIST');

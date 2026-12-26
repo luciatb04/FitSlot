@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../services/api";
-import { CLOSING_TIME, getMinDate, OPENING_TIME, validateSchedule } from "../../util/schedule";
+import TimeSelect from "../../components/TimeSelect";
+import {
+  dropPastStart, getMinDate, getTimeOptions, validateSchedule
+} from "../../util/schedule";
 import tokenService from "../../services/token.service";
 import { createClassSession } from "../../services/classSessionService";
 import "./ClassSession.css";
@@ -100,9 +103,11 @@ export default function CreateClassSession() {
     };
   }, []);
 
+  const timeOptions = getTimeOptions(form);
+
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+    setForm((previous) => dropPastStart({ ...previous, [name]: value }));
     setError("");
   }
 
@@ -239,11 +244,10 @@ export default function CreateClassSession() {
 
               <div className="class-form-field">
                 <label htmlFor="class-start-time">Start time</label>
-                <input
+                <TimeSelect
                   id="class-start-time"
-                  type="time"
-                  min={OPENING_TIME}
-                  max={CLOSING_TIME}
+                  options={timeOptions.starts}
+                  placeholder="Select start time"
                   name="startTime"
                   value={form.startTime}
                   onChange={handleChange}
@@ -254,11 +258,10 @@ export default function CreateClassSession() {
 
               <div className="class-form-field">
                 <label htmlFor="class-end-time">End time</label>
-                <input
+                <TimeSelect
                   id="class-end-time"
-                  type="time"
-                  min={OPENING_TIME}
-                  max={CLOSING_TIME}
+                  options={timeOptions.ends}
+                  placeholder="Select end time"
                   name="endTime"
                   value={form.endTime}
                   onChange={handleChange}

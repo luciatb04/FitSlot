@@ -113,6 +113,7 @@ describe("App member questions route", () => {
         <App />
       </MemoryRouter>,
     );
+    expect(screen.getByRole("link", { name: "logoFitSlot" })).toHaveAttribute("href", "/dashboard");
 
     expect(
       await screen.findByRole("heading", { name: "Ask the gym" }),
@@ -120,5 +121,19 @@ describe("App member questions route", () => {
     expect(
       await screen.findByRole("link", { name: "My Questions" }),
     ).toHaveAttribute("href", "/my-questions");
+  });
+
+  test("opens the dashboard instead of the landing page when signed in", async () => {
+    const token = `header.${btoa(JSON.stringify({ authorities: [], sub: "someone" }))}.signature`;
+    vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(token);
+    server.use(http.get("*/api/v1/auth/validate", () => HttpResponse.json(true)));
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Welcome, someone" })).toBeInTheDocument();
   });
 });

@@ -271,7 +271,7 @@ function AppNavbar() {
     return (
         <div>
             <Navbar expand="md" dark color="dark" className="px-3">
-                <NavbarBrand href="/" className="brand-custom">
+                <NavbarBrand href={jwt ? "/dashboard" : "/"} className="brand-custom">
                     <img alt="logo" src={logo} style={{ height: 40, width: 40 }} />
                     <span className="brand-text"> FitSlot</span>
                 </NavbarBrand>

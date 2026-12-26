@@ -13,9 +13,13 @@ public final class ScheduleRules {
     private ScheduleRules() {
     }
 
+    public static boolean isWithinOpeningHours(LocalTime start, LocalTime end) {
+        return !start.isBefore(OPENING_TIME) && !end.isAfter(CLOSING_TIME);
+    }
+
     public static void requireBookablePeriod(
             LocalDate date, LocalTime start, LocalTime end, LocalDateTime now) {
-        if (start.isBefore(OPENING_TIME) || end.isAfter(CLOSING_TIME)) {
+        if (!isWithinOpeningHours(start, end)) {
             throw new IllegalArgumentException(
                     "The gym is only open from " + OPENING_TIME + " to " + CLOSING_TIME);
         }
