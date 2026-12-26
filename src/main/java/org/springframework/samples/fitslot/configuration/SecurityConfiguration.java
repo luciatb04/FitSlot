@@ -277,6 +277,12 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/payments/**")
                         .hasAnyAuthority(ADMIN, RECEPTIONIST)
 
+                        // Membership tiers - Public price list
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/membership-tiers")
+                        .permitAll()
+
                         // Membership tiers - Read
                         .requestMatchers(
                                 HttpMethod.GET,

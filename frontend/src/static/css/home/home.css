@@ -1,36 +1,104 @@
-.home-page-container{
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: -1;
-    background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), url('../../images/background.jpeg');
-    background-size: cover;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+.landing {
+    color: #22252b;
+    text-align: center;
 }
 
-.hero-div{
-    background-color: rgba(255, 255, 255, 0.3);
-    padding: 2rem;
-    border-radius: 25px;
-    backdrop-filter: blur(10px);
+.landing-hero {
+    min-height: 75vh;
+    padding: 3rem 1.5rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    color: #fff;
+    background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('../../images/background.jpeg') center / cover;
 }
 
-.hero-div h1{
-    font-size: 3rem;
-    font-weight: 700;
-    color: #2f324f;
-    text-align: center;
-    text-transform: uppercase;
+.landing-hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
 }
 
-.hero-div h3{
-    text-align: center;
+.landing-hero p {
+    font-size: 1.25rem;
+    max-width: 36rem;
+}
+
+.landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.landing-btn {
+    padding: 0.75rem 1.75rem;
+    border: 2px solid #90ee90;
+    border-radius: 8px;
+    background: #90ee90;
+    color: #16331f;
+    text-decoration: none;
+}
+
+.landing-btn:hover {
+    background: #fff;
+    border-color: #fff;
+    color: #16331f;
+}
+
+.landing-btn-outline {
+    background: transparent;
+    color: #fff;
+}
+
+.landing-section,
+.landing-join {
+    padding: 4rem 1.5rem;
+}
+
+.landing-prices {
+    background: #eef5ef;
+}
+
+.landing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 260px));
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.landing-card {
+    padding: 1.75rem;
+    border: 1px solid #d5ddd6;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.landing-icon {
+    font-size: 2rem;
+    color: #1f7a3d;
+    margin-bottom: 0.75rem;
+}
+
+.landing-price {
+    font-size: 2.25rem;
+    color: #1f7a3d;
+}
+
+.landing-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    line-height: 1.9;
+}
+
+.landing-card li svg {
+    color: #1f7a3d;
+}
+
+.landing-join {
+    background: #212529;
+    color: #fff;
 }

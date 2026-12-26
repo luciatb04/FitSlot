@@ -33,15 +33,17 @@ class MembershipTierSecurityTests {
     private ObjectMapper objectMapper;
 
     @Test
-    void deniesUnauthenticatedRequests() throws Exception {
-        mockMvc.perform(get("/api/membership-tiers"))
+    void allowsPublicPriceListButProtectsDetails() throws Exception {
+        mockMvc.perform(get(BASE_URL))
+            .andExpect(status().isOk());
+        mockMvc.perform(get(BASE_URL + "/1/services"))
             .andExpect(status().isUnauthorized());
     }
 
     @Test
     @WithMockUser(authorities = "MEMBER")
     void deniesRequestsFromNonGymOwners() throws Exception {
-        mockMvc.perform(get("/api/membership-tiers"))
+        mockMvc.perform(get(BASE_URL + "/1/services"))
             .andExpect(status().isForbidden());
     }
 

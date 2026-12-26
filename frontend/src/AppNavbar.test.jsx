@@ -9,11 +9,8 @@ describe('AppNavbar', () => {
 
     test('renders public links correctly', () => {
         render(<AppNavbar />);
-        const linkDocsElement = screen.getByRole('link', { name: 'Docs' });
-        expect(linkDocsElement).toBeInTheDocument();
-
-        const linkPlansElement = screen.getByRole('link', { name: 'Pricing Plans' });
-        expect(linkPlansElement).toBeInTheDocument();
+        ['Docs', 'Pricing Plans', 'Register'].forEach((name) =>
+            expect(screen.queryByRole('link', { name })).not.toBeInTheDocument());
 
         const linkHomeElement = screen.getByRole('link', { name: 'logoFitSlot' });
         expect(linkHomeElement).toBeInTheDocument();
@@ -24,9 +21,6 @@ describe('AppNavbar', () => {
 
     test('renders not user links correctly', () => {
         render(<AppNavbar />);
-        const linkDocsElement = screen.getByRole('link', { name: 'Register' });
-        expect(linkDocsElement).toBeInTheDocument();
-
         const linkPlansElement = screen.getByRole('link', { name: 'Login' });
         expect(linkPlansElement).toBeInTheDocument();
     });

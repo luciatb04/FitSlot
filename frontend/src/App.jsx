@@ -7,7 +7,6 @@ import Home from "./home";
 import MemberList from "./receptionist/members/MemberList";
 import PrivateRoute from "./privateRoute";
 import EditMember from "./receptionist/members/EditMember";
-import Register from "./auth/register";
 import SubstituteInstructor from "./gymOwner/classes/SubstituteInstructor";
 import Login from "./auth/login";
 import Logout from "./auth/logout";
@@ -183,7 +182,6 @@ function App() {
 if (!jwt) {
   publicRoutes = (
     <>
-      <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Login />} />
     </>
   )
