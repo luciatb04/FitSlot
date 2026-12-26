@@ -252,6 +252,16 @@ public class SecurityConfiguration {
                                 "/api/v1/members/me/questions")
                         .hasAuthority(MEMBER)
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/receptionist/member-questions")
+                        .hasAuthority(RECEPTIONIST)
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/receptionist/member-questions/*/answer")
+                        .hasAuthority(RECEPTIONIST)
+
                         // Member records are available to staff, but the
                         // medical-certificate endpoints remain staff-restricted.
                         .requestMatchers(

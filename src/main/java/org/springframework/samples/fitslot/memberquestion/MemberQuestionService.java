@@ -9,8 +9,10 @@ import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.member.MemberRepository;
 import org.springframework.samples.fitslot.user.User;
 import org.springframework.samples.fitslot.user.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MemberQuestionService {
@@ -54,6 +56,46 @@ public class MemberQuestionService {
                 .stream()
                 .map(MemberQuestionResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReceptionistMemberQuestionResponse> getQuestionsForReceptionist(
+            MemberQuestionStatus status) {
+        List<MemberQuestion> questions = status == null
+                ? questionRepository.findAllByOrderBySubmittedAtAscIdAsc()
+                : questionRepository
+                        .findByStatusOrderBySubmittedAtAscIdAsc(status);
+
+        return questions.stream()
+                .map(ReceptionistMemberQuestionResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public ReceptionistMemberQuestionResponse answerQuestion(
+            Integer questionId,
+            String answerText) {
+        MemberQuestion question = questionRepository
+                .findByIdForUpdate(questionId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Member question",
+                        "ID",
+                        questionId));
+
+        if (question.getStatus() != MemberQuestionStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This question has already been answered");
+        }
+
+        User receptionist = userService.findCurrentUser();
+        question.setAnswer(answerText.trim());
+        question.setStatus(MemberQuestionStatus.ANSWERED);
+        question.setAnsweredAt(LocalDateTime.now(clock));
+        question.setAnsweredBy(receptionist);
+
+        return ReceptionistMemberQuestionResponse.fromEntity(
+                questionRepository.save(question));
     }
 
     private Member getCurrentMember() {

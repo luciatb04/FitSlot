@@ -31,6 +31,7 @@ import InstructorClasses from "./instructor/classes/InstructorClasses";
 import MemberProfile from "./member/MemberProfile";
 import MemberMembership from "./member/MemberMembership";
 import MemberQuestions from "./member/MemberQuestions";
+import ReceptionistQuestions from "./receptionist/memberQuestions/ReceptionistQuestions";
 
 function ErrorFallback({ error, resetErrorBoundary }) {
   return (
@@ -145,6 +146,15 @@ function App() {
           element={
             <PrivateRoute>
               <MedicalCertificateManagement />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/member-questions"
+          element={
+            <PrivateRoute>
+              <ReceptionistQuestions />
             </PrivateRoute>
           }
         />

@@ -168,6 +168,16 @@ function AppNavbar() {
                             Payments
                         </NavLink>
                     </NavItem>
+
+                    <NavItem>
+                        <NavLink
+                            className="navbar-link-custom"
+                            tag={Link}
+                            to="/member-questions"
+                        >
+                            Member questions
+                        </NavLink>
+                    </NavItem>
                 </>
             );
         }
