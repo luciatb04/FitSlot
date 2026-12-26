@@ -52,6 +52,7 @@ public class ClassSessionService {
                 : classSessionRepository.findByDateOrderByStartTimeAsc(date);
 
         return sessions.stream()
+                .filter(session -> !session.isCancelled())
                 .map(this::toResponse)
                 .toList();
     }

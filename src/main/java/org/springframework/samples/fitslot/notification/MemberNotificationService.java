@@ -46,15 +46,8 @@ public class MemberNotificationService {
             Instructor previousInstructor,
             Instructor newInstructor) {
 
-        List<ClassReservation> activeReservations = new ArrayList<>(
-                reservationRepository
-                        .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
-                                session.getId(),
-                                ReservationStatus.CONFIRMED));
-        activeReservations.addAll(reservationRepository
-                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
-                        session.getId(),
-                        ReservationStatus.WAITING_LIST));
+        List<ClassReservation> activeReservations =
+                findActiveReservations(session.getId());
 
         if (activeReservations.isEmpty()) {
             return;
@@ -62,7 +55,7 @@ public class MemberNotificationService {
 
         String previousName = instructorName(previousInstructor);
         String newName = instructorName(newInstructor);
-        String message = createMessage(
+        String message = createInstructorChangeMessage(
                 session.getName(),
                 previousName,
                 newName);
@@ -79,6 +72,53 @@ public class MemberNotificationService {
                 .toList();
 
         notificationRepository.saveAll(notifications);
+    }
+
+    @Transactional
+    public void notifyClassCancelled(
+            ClassSession session,
+            List<ClassReservation> activeReservations) {
+
+        if (activeReservations.isEmpty()) {
+            return;
+        }
+
+        String message = "The class " + session.getName() + " on "
+                + session.getDate() + " at " + session.getStartTime()
+                + " has been cancelled.";
+        LocalDateTime createdAt = LocalDateTime.now(clock);
+
+        List<MemberNotification> notifications = activeReservations.stream()
+                .filter(reservation ->
+                        reservation.getStatus() == ReservationStatus.CONFIRMED
+                                || reservation.getStatus()
+                                        == ReservationStatus.WAITING_LIST)
+                .map(reservation -> createNotification(
+                        reservation,
+                        session,
+                        null,
+                        null,
+                        message,
+                        createdAt))
+                .toList();
+
+        if (!notifications.isEmpty()) {
+            notificationRepository.saveAll(notifications);
+        }
+    }
+
+    private List<ClassReservation> findActiveReservations(
+            Integer sessionId) {
+        List<ClassReservation> activeReservations = new ArrayList<>(
+                reservationRepository
+                        .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                                sessionId,
+                                ReservationStatus.CONFIRMED));
+        activeReservations.addAll(reservationRepository
+                .findByClassSession_IdAndStatusOrderByReservationTimeAscIdAsc(
+                        sessionId,
+                        ReservationStatus.WAITING_LIST));
+        return activeReservations;
     }
 
     @Transactional(readOnly = true)
@@ -144,7 +184,7 @@ public class MemberNotificationService {
                 : instructor.getFirstName() + " " + instructor.getLastName();
     }
 
-    private String createMessage(
+    private String createInstructorChangeMessage(
             String className,
             String previousName,
             String newName) {

@@ -610,6 +610,20 @@ class ClassSessionServiceTests {
                 .findByDateOrderByStartTimeAsc(selectedDate);
     }
 
+    @Test
+    void shouldExcludeCancelledClassesFromMemberSchedule() {
+        session.setCancelled(true);
+        when(classSessionRepository
+                .findAllByOrderByDateAscStartTimeAsc())
+                .thenReturn(List.of(session));
+
+        List<ClassSessionResponse> responses =
+                classSessionService.getClassSessionResponses();
+
+        assertTrue(responses.isEmpty());
+        verifyNoInteractions(classReservationRepository);
+    }
+
     // TEST 18: Handle nonexistent session
     @Test
     void shouldThrowExceptionWhenViewingNonexistentClass() {

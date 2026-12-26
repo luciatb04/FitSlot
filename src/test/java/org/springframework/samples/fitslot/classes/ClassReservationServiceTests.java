@@ -191,6 +191,20 @@ class ClassReservationServiceTests {
     }
 
     @Test
+    void shouldRejectBookingForCancelledClass() {
+        session.setCancelled(true);
+        when(sessionRepository.findByIdForUpdate(101))
+                .thenReturn(Optional.of(session));
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.reserveClass(12, 101));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verifyNoInteractions(memberRepository, accessService, reservationRepository);
+    }
+
+    @Test
     void shouldCancelConfirmedReservationBeforeClassWithoutPenalty() {
         ClassReservation reservation = reservation(ReservationStatus.CONFIRMED);
         prepareCancellation(reservation);
