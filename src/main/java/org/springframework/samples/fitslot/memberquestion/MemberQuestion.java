@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 import org.springframework.samples.fitslot.member.Member;
 import org.springframework.samples.fitslot.model.BaseEntity;
+import org.springframework.samples.fitslot.user.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,4 +47,8 @@ public class MemberQuestion extends BaseEntity {
 
     @Column(name = "answered_at")
     private LocalDateTime answeredAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "answered_by_user_id")
+    private User answeredBy;
 }

@@ -122,3 +122,34 @@ describe("App member questions route", () => {
     ).toHaveAttribute("href", "/my-questions");
   });
 });
+
+describe("App receptionist member questions route", () => {
+  test("opens the inquiry queue for receptionists", async () => {
+    const token = `header.${btoa(
+      JSON.stringify({
+        authorities: ["RECEPTIONIST"],
+        sub: "receptionist1",
+      }),
+    )}.signature`;
+    vi.spyOn(tokenService, "getLocalAccessToken").mockReturnValue(token);
+    server.use(
+      http.get("*/api/v1/auth/validate", () => HttpResponse.json(true)),
+      http.get("*/api/v1/receptionist/member-questions", () =>
+        HttpResponse.json([]),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/member-questions"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Member inquiries" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Member questions" }),
+    ).toHaveAttribute("href", "/member-questions");
+  });
+});
