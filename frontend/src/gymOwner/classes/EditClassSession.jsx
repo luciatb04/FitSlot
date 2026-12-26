@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { CLOSING_TIME, getMinDate, OPENING_TIME, validateSchedule } from "../../util/schedule";
 import "./ClassSession.css";
 import {
   getClassSession,
@@ -138,11 +139,7 @@ export default function EditClassSession() {
       return "All fields are required.";
     }
 
-    if (form.startTime >= form.endTime) {
-      return "End time must be later than start time.";
-    }
-
-    return "";
+    return validateSchedule(form);
   }
 
   async function handleSubmit(event) {
@@ -461,6 +458,7 @@ export default function EditClassSession() {
                 <input
                   id="class-date"
                   type="date"
+                  min={getMinDate()}
                   name="date"
                   value={form.date}
                   onChange={handleChange}
@@ -505,6 +503,8 @@ export default function EditClassSession() {
                 <input
                   id="class-start-time"
                   type="time"
+                  min={OPENING_TIME}
+                  max={CLOSING_TIME}
                   name="startTime"
                   value={form.startTime}
                   onChange={handleChange}
@@ -521,6 +521,8 @@ export default function EditClassSession() {
                 <input
                   id="class-end-time"
                   type="time"
+                  min={OPENING_TIME}
+                  max={CLOSING_TIME}
                   name="endTime"
                   value={form.endTime}
                   onChange={handleChange}

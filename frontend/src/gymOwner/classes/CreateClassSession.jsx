@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import { CLOSING_TIME, getMinDate, OPENING_TIME, validateSchedule } from "../../util/schedule";
 import tokenService from "../../services/token.service";
 import { createClassSession } from "../../services/classSessionService";
 import "./ClassSession.css";
@@ -109,8 +110,9 @@ export default function CreateClassSession() {
     event.preventDefault();
     if (saving) return;
 
-    if (form.startTime >= form.endTime) {
-      setError("End time must be later than start time.");
+    const scheduleError = validateSchedule(form);
+    if (scheduleError) {
+      setError(scheduleError);
       return;
     }
 
@@ -192,6 +194,7 @@ export default function CreateClassSession() {
                 <input
                   id="class-date"
                   type="date"
+                  min={getMinDate()}
                   name="date"
                   value={form.date}
                   onChange={handleChange}
@@ -239,6 +242,8 @@ export default function CreateClassSession() {
                 <input
                   id="class-start-time"
                   type="time"
+                  min={OPENING_TIME}
+                  max={CLOSING_TIME}
                   name="startTime"
                   value={form.startTime}
                   onChange={handleChange}
@@ -252,6 +257,8 @@ export default function CreateClassSession() {
                 <input
                   id="class-end-time"
                   type="time"
+                  min={OPENING_TIME}
+                  max={CLOSING_TIME}
                   name="endTime"
                   value={form.endTime}
                   onChange={handleChange}
