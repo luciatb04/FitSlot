@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import ProfileInfo from "../profile/ProfileInfo";
 import MembershipSummary from "./MembershipSummary";
 import "./memberProfile.css";
 
@@ -114,6 +115,7 @@ export default function MemberProfile() {
     <main className="member-profile-page">
       <div className="member-profile-card">
         <h1>My profile</h1>
+        <ProfileInfo />
         <section aria-labelledby="my-membership-title">
           <h2 id="my-membership-title">My membership</h2>
           {membershipLoading ? (

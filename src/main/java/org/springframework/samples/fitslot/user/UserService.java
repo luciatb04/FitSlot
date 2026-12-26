@@ -92,7 +92,10 @@ public class UserService {
 	@Transactional
 	public User updateUser(@Valid User user, Integer idToUpdate) {
 		User toUpdate = findUser(idToUpdate);
-		BeanUtils.copyProperties(user, toUpdate, "id");
+		// Responses omit the password, so a missing one means "keep the current one"
+		String password = user.getPassword() == null ? toUpdate.getPassword() : user.getPassword();
+		BeanUtils.copyProperties(user, toUpdate, "id", "fullName", "email", "password");
+		toUpdate.setPassword(password);
 		userRepository.save(toUpdate);
 
 		return toUpdate;

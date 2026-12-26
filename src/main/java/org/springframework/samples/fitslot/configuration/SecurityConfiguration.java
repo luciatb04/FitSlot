@@ -97,6 +97,10 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/gyms")
                         .permitAll()
 
+                        // Own profile, for any signed-in user
+                        .requestMatchers(HttpMethod.GET, "/api/v1/profile/me")
+                        .authenticated()
+
                         // Administrator endpoints
                         .requestMatchers("/api/v1/users/**")
                         .hasAuthority(ADMIN)

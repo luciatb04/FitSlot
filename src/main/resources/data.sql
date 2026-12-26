@@ -25,6 +25,10 @@ INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (3, 
 INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (4, 'Rafael', 'Ortega','Badajoz', 1, 17);
 INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (5, 'Henry', 'Stevens','Badajoz', 1, 18);
 
+UPDATE appusers SET email = CONCAT(username, '@fitslot.example.com') WHERE id < 20;
+UPDATE appusers SET full_name = 'Laura Bennett' WHERE id = 1;
+UPDATE appusers SET full_name = 'Sarah Mitchell' WHERE id = 19;
+
 INSERT INTO authorities(id,authority) VALUES (5,'MEMBER');
 INSERT INTO appusers(id,username,password,authority) VALUES (20,'member1','$2y$10$e.H24HBrSx3nvBr28dxii.qjeiw8ar.zrLqu6FWmQXOg1fXanL8Wq',5);
 INSERT INTO appusers(id,username,password,authority) VALUES (21,'member2','$2y$10$e.H24HBrSx3nvBr28dxii.qjeiw8ar.zrLqu6FWmQXOg1fXanL8Wq',5);

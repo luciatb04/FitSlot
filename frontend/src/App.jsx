@@ -28,6 +28,7 @@ import PaymentManagement from "./receptionist/payments/PaymentManagement";
 import AvailabilityInstructor from "./instructor/availability/InstructorAvailability";
 import InstructorClasses from "./instructor/classes/InstructorClasses";
 import MemberProfile from "./member/MemberProfile";
+import UserProfile from "./profile/UserProfile";
 import MemberMembership from "./member/MemberMembership";
 import MemberQuestions from "./member/MemberQuestions";
 
@@ -91,7 +92,6 @@ function App() {
       memberRoutes = (
         <>
         <Route path="/class-schedule" element={<PrivateRoute><ClassSchedule /></PrivateRoute>} />
-        <Route path="/profile" element={<PrivateRoute><MemberProfile /></PrivateRoute>} />
         <Route path="/my-membership" element={<PrivateRoute><MemberMembership /></PrivateRoute>} />
         <Route path="/my-questions" element={<PrivateRoute><MemberQuestions /></PrivateRoute>} />
         </>
@@ -189,6 +189,7 @@ if (!jwt) {
   userRoutes = (
     <>
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+      <Route path="/profile" element={<PrivateRoute>{roles.includes("MEMBER") ? <MemberProfile /> : <UserProfile />}</PrivateRoute>} />
       <Route path="/logout" element={<Logout />} />
       <Route path="/login" element={<Login />} />
     </>

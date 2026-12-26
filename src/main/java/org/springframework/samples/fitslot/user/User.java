@@ -2,6 +2,9 @@ package org.springframework.samples.fitslot.user;
 
 import org.springframework.samples.fitslot.model.BaseEntity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -20,7 +23,17 @@ public class User extends BaseEntity {
 	@Column(unique = true)
 	String username;
 
+	// Accepted in requests, never included in responses
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	String password;
+
+	// Personal data is only served through the owner's profile endpoint
+	@JsonIgnore
+	@Column(name = "full_name")
+	String fullName;
+
+	@JsonIgnore
+	String email;
 
 	@NotNull
 	@ManyToOne(optional = false)
