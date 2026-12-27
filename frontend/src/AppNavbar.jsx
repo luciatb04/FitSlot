@@ -7,7 +7,6 @@ import {
 } from 'reactstrap';
 import { Link } from 'react-router-dom';
 import tokenService from './services/token.service';
-import { jwtDecode } from "jwt-decode";
 import { FiLogOut } from "react-icons/fi";
 import MemberNotificationBell from "./member/MemberNotificationBell";
 import logo from './static/images/logo.png';
@@ -16,16 +15,20 @@ import './AppNavbar.css';
 function AppNavbar() {
     const [roles, setRoles] = useState([]);
     const [username, setUsername] = useState("");
-    const jwt = tokenService.getLocalAccessToken();
+    const storedJwt = tokenService.getLocalAccessToken();
+    const claims = tokenService.getAccessTokenClaims(storedJwt);
+    const jwt = claims ? storedJwt : null;
     const [collapsed, setCollapsed] = useState(true);
 
     const toggleNavbar = () => setCollapsed(!collapsed);
 
     useEffect(() => {
         if (jwt) {
-            const decoded = jwtDecode(jwt);
-            setRoles(decoded.authorities || []);
-            setUsername(decoded.sub || "");
+            setRoles(Array.isArray(claims.authorities) ? claims.authorities : []);
+            setUsername(claims.sub || "");
+        } else {
+            setRoles([]);
+            setUsername("");
         }
     }, [jwt]);
 
@@ -77,16 +80,6 @@ function AppNavbar() {
                             to="/class-schedule"
                         >
                             Classes
-                        </NavLink>
-                    </NavItem>
-
-                    <NavItem>
-                        <NavLink
-                            className="navbar-link-custom"
-                            tag={Link}
-                            to="/my-bookings"
-                        >
-                            My Bookings
                         </NavLink>
                     </NavItem>
 

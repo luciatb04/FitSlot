@@ -6,6 +6,20 @@ import tokenService from "./services/token.service";
 import App from "./App";
 
 describe("App receptionist membership route", () => {
+  test("returns to the public page when the stored token is malformed", async () => {
+    localStorage.setItem("jwt", JSON.stringify("invalid-token"));
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Standard" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+    expect(localStorage.getItem("jwt")).toBeNull();
+  });
+
   test("opens the renewal form from the receptionist membership route", async () => {
     const token = `header.${btoa(
       JSON.stringify({
@@ -50,10 +64,8 @@ describe("App receptionist membership route", () => {
         name: "Membership renewal and payments",
       }),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText("Member")).toBeInTheDocument();
-    expect(screen.getByLabelText("Membership type")).toBeInTheDocument();
     expect(
-      screen.getByLabelText("Subscription start date"),
+      await screen.findByLabelText("Search members"),
     ).toBeInTheDocument();
   });
 });

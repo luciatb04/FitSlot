@@ -1,6 +1,5 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
 import { ErrorBoundary } from "react-error-boundary";
 import AppNavbar from "./AppNavbar";
 import Home from "./home";
@@ -43,15 +42,10 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 }
 
 function App() {
-  const jwt = tokenService.getLocalAccessToken();
-  let roles = []
-  if (jwt) {
-    roles = getRolesFromJWT(jwt);
-  }
-
-  function getRolesFromJWT(jwt) {
-    return jwtDecode(jwt).authorities;
-  }
+  const storedJwt = tokenService.getLocalAccessToken();
+  const claims = tokenService.getAccessTokenClaims(storedJwt);
+  const jwt = claims ? storedJwt : null;
+  const roles = Array.isArray(claims?.authorities) ? claims.authorities : [];
 
 
   let ownerRoutes = <></>;

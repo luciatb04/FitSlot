@@ -78,9 +78,8 @@ describe("PaymentManagement", () => {
     const user = userEvent.setup();
     render(<PaymentManagement />);
 
-    await user.selectOptions(
-      await screen.findByLabelText("Member"),
-      String(member.id),
+    await user.click(
+      await screen.findByRole("button", { name: "Select Ada Lovelace" }),
     );
     await user.selectOptions(
       screen.getByLabelText("Membership type"),
@@ -151,9 +150,8 @@ describe("PaymentManagement", () => {
     const user = userEvent.setup();
     render(<PaymentManagement />);
 
-    await user.selectOptions(
-      await screen.findByLabelText("Member"),
-      String(member.id),
+    await user.click(
+      await screen.findByRole("button", { name: "Select Ada Lovelace" }),
     );
     await user.selectOptions(
       screen.getByLabelText("Membership type"),
@@ -191,9 +189,8 @@ describe("PaymentManagement", () => {
     const user = userEvent.setup();
     render(<PaymentManagement />);
 
-    await user.selectOptions(
-      await screen.findByLabelText("Member"),
-      String(member.id),
+    await user.click(
+      await screen.findByRole("button", { name: "Select Ada Lovelace" }),
     );
     await user.selectOptions(screen.getByLabelText("Membership type"), "5");
 
@@ -226,9 +223,8 @@ describe("PaymentManagement", () => {
     const user = userEvent.setup();
     render(<PaymentManagement />);
 
-    await user.selectOptions(
-      await screen.findByLabelText("Member"),
-      String(member.id),
+    await user.click(
+      await screen.findByRole("button", { name: "Select Ada Lovelace" }),
     );
     await user.selectOptions(
       screen.getByLabelText("Membership type"),
@@ -240,5 +236,45 @@ describe("PaymentManagement", () => {
       "requires an end date",
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  test("searches members by name, email, phone or ID and allows changing the selection", async () => {
+    const other = {
+      id: 57,
+      firstName: "Grace",
+      lastName: "Hopper",
+      email: "grace@example.com",
+      telephone: "600123456",
+    };
+    mockOptions();
+    server.use(
+      http.get("*/api/v1/members", () => HttpResponse.json([member, other])),
+      http.get("*/api/v1/payments", () => HttpResponse.json([])),
+    );
+    const user = userEvent.setup();
+    render(<PaymentManagement />);
+
+    await screen.findByRole("button", { name: "Select Ada Lovelace" });
+    const search = screen.getByLabelText("Search members");
+    for (const query of ["grace hop", "grace@", "600123", "57"]) {
+      await user.clear(search);
+      await user.type(search, query);
+      expect(
+        screen.getByRole("button", { name: "Select Grace Hopper" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Select Ada Lovelace" }),
+      ).not.toBeInTheDocument();
+    }
+
+    await user.click(
+      screen.getByRole("button", { name: "Select Grace Hopper" }),
+    );
+    expect(screen.getByText("Member #57")).toBeInTheDocument();
+    expect(screen.getByLabelText("Membership type")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Change member" }));
+    expect(screen.getByLabelText("Search members")).toHaveValue("");
+    expect(screen.queryByLabelText("Membership type")).not.toBeInTheDocument();
   });
 });
