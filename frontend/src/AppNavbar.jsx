@@ -7,7 +7,6 @@ import {
 } from 'reactstrap';
 import { Link } from 'react-router-dom';
 import tokenService from './services/token.service';
-import { jwtDecode } from "jwt-decode";
 import { FiLogOut } from "react-icons/fi";
 import MemberNotificationBell from "./member/MemberNotificationBell";
 import logo from './static/images/logo.png';
@@ -16,16 +15,20 @@ import './AppNavbar.css';
 function AppNavbar() {
     const [roles, setRoles] = useState([]);
     const [username, setUsername] = useState("");
-    const jwt = tokenService.getLocalAccessToken();
+    const storedJwt = tokenService.getLocalAccessToken();
+    const claims = tokenService.getAccessTokenClaims(storedJwt);
+    const jwt = claims ? storedJwt : null;
     const [collapsed, setCollapsed] = useState(true);
 
     const toggleNavbar = () => setCollapsed(!collapsed);
 
     useEffect(() => {
         if (jwt) {
-            const decoded = jwtDecode(jwt);
-            setRoles(decoded.authorities || []);
-            setUsername(decoded.sub || "");
+            setRoles(Array.isArray(claims.authorities) ? claims.authorities : []);
+            setUsername(claims.sub || "");
+        } else {
+            setRoles([]);
+            setUsername("");
         }
     }, [jwt]);
 
@@ -77,16 +80,6 @@ function AppNavbar() {
                             to="/class-schedule"
                         >
                             Classes
-                        </NavLink>
-                    </NavItem>
-
-                    <NavItem>
-                        <NavLink
-                            className="navbar-link-custom"
-                            tag={Link}
-                            to="/my-bookings"
-                        >
-                            My Bookings
                         </NavLink>
                     </NavItem>
 
@@ -235,15 +228,6 @@ function AppNavbar() {
         publicLinks = (
             <>
                 <NavItem>
-                    <NavLink className="navbar-link-custom" tag={Link} to="/docs">Docs</NavLink>
-                </NavItem>
-                <NavItem>
-                    <NavLink className="navbar-link-custom" id="plans" tag={Link} to="/plans">Pricing Plans</NavLink>
-                </NavItem>
-                <NavItem>
-                    <NavLink className="navbar-link-custom" id="register" tag={Link} to="/register">Register</NavLink>
-                </NavItem>
-                <NavItem>
                     <NavLink className="navbar-link-custom" id="login" tag={Link} to="/login">Login</NavLink>
                 </NavItem>
             </>
@@ -290,7 +274,7 @@ function AppNavbar() {
     return (
         <div>
             <Navbar expand="md" dark color="dark" className="px-3">
-                <NavbarBrand href="/" className="brand-custom">
+                <NavbarBrand href={jwt ? "/dashboard" : "/"} className="brand-custom">
                     <img alt="logo" src={logo} style={{ height: 40, width: 40 }} />
                     <span className="brand-text"> FitSlot</span>
                 </NavbarBrand>

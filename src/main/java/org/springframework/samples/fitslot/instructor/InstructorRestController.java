@@ -1,18 +1,14 @@
 package org.springframework.samples.fitslot.instructor;
 
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Map;
 
 import jakarta.validation.Valid;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.fitslot.auth.payload.response.MessageResponse;
-import org.springframework.samples.fitslot.user.User;
-import org.springframework.samples.fitslot.user.UserService;
 import org.springframework.samples.fitslot.util.RestPreconditions;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,12 +28,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class InstructorRestController {
 
 	private final InstructorService instructorService;
-	private final UserService userService;
+	private final InstructorAccountService instructorAccountService;
 
 	@Autowired
-	public InstructorRestController(InstructorService gymService, UserService userService) {
+	public InstructorRestController(InstructorService gymService,
+			InstructorAccountService instructorAccountService) {
 		this.instructorService = gymService;
-		this.userService = userService;
+		this.instructorAccountService = instructorAccountService;
 	}
 
 	@GetMapping
@@ -53,14 +50,8 @@ public class InstructorRestController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public ResponseEntity<Instructor> create(@RequestBody @Valid Instructor instructor) throws URISyntaxException {
-		Instructor newInstructor = new Instructor();
-		BeanUtils.copyProperties(instructor, newInstructor, "id");
-		User user = userService.findCurrentUser();
-		newInstructor.setUser(user);
-		Instructor savedInstructor = this.instructorService.saveInstructor(newInstructor);
-
-		return new ResponseEntity<>(savedInstructor, HttpStatus.CREATED);
+	public Instructor create(@RequestBody @Valid CreateInstructorRequest request) {
+		return instructorAccountService.createInstructor(request);
 	}
 
 	@PutMapping(value = "{instructorId}")

@@ -1,3 +1,5 @@
+import { InvalidTokenError, jwtDecode } from "jwt-decode";
+
 class TokenService {
     getLocalRefreshToken() {
         const user = JSON.parse(localStorage.getItem("user"));
@@ -10,8 +12,31 @@ class TokenService {
     // }
 
     getLocalAccessToken() {
-        const jwt = JSON.parse(localStorage.getItem("jwt"));
-        return jwt ? jwt : null;
+        try {
+            const jwt = JSON.parse(localStorage.getItem("jwt"));
+            return jwt ? jwt : null;
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            this.removeUser();
+            return null;
+        }
+    }
+
+    getAccessTokenClaims(jwt) {
+        if (!jwt) return null;
+
+        try {
+            const claims = jwtDecode(jwt);
+            if (!claims || typeof claims !== "object" || Array.isArray(claims)) {
+                this.removeUser();
+                return null;
+            }
+            return claims;
+        } catch (error) {
+            if (!(error instanceof InvalidTokenError)) throw error;
+            this.removeUser();
+            return null;
+        }
     }
 
     updateLocalAccessToken(token) {

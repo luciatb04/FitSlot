@@ -707,6 +707,10 @@ export default function ClassSchedule() {
 
         )}
 
+        {selectedDate && selectedDate < today && (
+          <p role="alert">Past classes cannot be searched. Choose today or a later date.</p>
+        )}
+
       </div>
 
       {loading && (

@@ -97,6 +97,10 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/gyms")
                         .permitAll()
 
+                        // Own profile, for any signed-in user
+                        .requestMatchers(HttpMethod.GET, "/api/v1/profile/me")
+                        .authenticated()
+
                         // Administrator endpoints
                         .requestMatchers("/api/v1/users/**")
                         .hasAuthority(ADMIN)
@@ -212,6 +216,10 @@ public class SecurityConfiguration {
                                 "/api/v1/instructors/**")
                         .authenticated()
 
+                        // Creating an instructor also creates their account
+                        .requestMatchers(HttpMethod.POST, "/api/v1/instructors")
+                        .hasAuthority(GYM_OWNER)
+
                         // Other instructor operations
                         .requestMatchers("/api/v1/instructors/**")
                         .hasAnyAuthority(
@@ -286,6 +294,12 @@ public class SecurityConfiguration {
                         // Payments
                         .requestMatchers("/api/v1/payments/**")
                         .hasAnyAuthority(ADMIN, RECEPTIONIST)
+
+                        // Membership tiers - Public price list
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/membership-tiers")
+                        .permitAll()
 
                         // Membership tiers - Read
                         .requestMatchers(

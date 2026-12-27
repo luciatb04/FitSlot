@@ -8,7 +8,7 @@ import EditClassSession from "./EditClassSession";
 const session = {
   id: 42,
   name: "Yoga",
-  date: "2026-12-01",
+  date: "2099-12-01",
   dayOfWeek: "TUESDAY",
   startTime: "10:00:00",
   endTime: "11:00:00",

@@ -8,6 +8,7 @@ INSERT INTO gym_owners(id,first_name,last_name,user_id) VALUES (1, 'John', 'Doe'
 
 INSERT INTO gyms(id, name, address, telephone, plan, gym_owner)
 VALUES (1, 'FitSlot', 'Av. Palmera, 26', '955684230', 'PLATINUM', 1);
+UPDATE gyms SET email = 'info@fitslot.example.com' WHERE id = 1;
 
 INSERT INTO authorities(id,authority) VALUES (4,'INSTRUCTOR');
 INSERT INTO authorities(id,authority) VALUES (6,'RECEPTIONIST');
@@ -24,6 +25,10 @@ INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (2, 
 INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (3, 'Linda', 'Douglas','Sevilla', 1, 16);
 INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (4, 'Rafael', 'Ortega','Badajoz', 1, 17);
 INSERT INTO instructors(id, first_name,last_name,city, gym, user_id) VALUES (5, 'Henry', 'Stevens','Badajoz', 1, 18);
+
+UPDATE appusers SET email = CONCAT(username, '@fitslot.example.com') WHERE id < 20;
+UPDATE appusers SET full_name = 'Laura Bennett' WHERE id = 1;
+UPDATE appusers SET full_name = 'Sarah Mitchell' WHERE id = 19;
 
 INSERT INTO authorities(id,authority) VALUES (5,'MEMBER');
 INSERT INTO appusers(id,username,password,authority) VALUES (20,'member1','$2y$10$e.H24HBrSx3nvBr28dxii.qjeiw8ar.zrLqu6FWmQXOg1fXanL8Wq',5);
@@ -85,8 +90,8 @@ INSERT INTO time_band_configurations
 VALUES
     (1, 'FULL_DAY', '08:00:00', '20:00:00'),
     (2, 'MORNINGS_ONLY', '08:00:00', '12:00:00'),
-    (3, 'EVENINGS_ONLY', '12:00:00', '16:00:00'),
-    (4, 'AFTERNOONS_ONLY', '16:00:00', '20:00:00');
+    (3, 'AFTERNOONS_ONLY', '12:00:00', '16:00:00'),
+    (4, 'EVENINGS_ONLY', '16:00:00', '20:00:00');
 
 INSERT INTO medical_certificates
     (id, member_id, issue_date, expiry_date)

@@ -27,14 +27,14 @@ function renderPage() {
 async function fillRequiredFields(user) {
   await user.type(screen.getByLabelText("Class name"), "Yoga");
   fireEvent.change(screen.getByLabelText("Class date"), {
-    target: { value: "2026-12-01" }
+    target: { value: "2099-12-01" }
   });
   await user.selectOptions(
     screen.getByLabelText("Room"),
     "CLASS_ROOM_1"
   );
-  await user.type(screen.getByLabelText("Start time"), "10:00");
-  await user.type(screen.getByLabelText("End time"), "11:00");
+  await user.selectOptions(screen.getByLabelText("Start time"), "10:00");
+  await user.selectOptions(screen.getByLabelText("End time"), "11:00");
   await user.type(screen.getByLabelText("Maximum capacity"), "18");
 }
 
@@ -72,7 +72,7 @@ describe("CreateClassSession", () => {
     })).toBeInTheDocument();
     expect(requestBody).toEqual({
       name: "Yoga",
-      date: "2026-12-01",
+      date: "2099-12-01",
       room: "CLASS_ROOM_1",
       startTime: "10:00",
       endTime: "11:00",

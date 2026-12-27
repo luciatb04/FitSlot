@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import api from "../../services/api";
+import { CLOSING_TIME, getTimeOptions, hasStarted, OPENING_TIME, validateSchedule } from "../../util/schedule";
 import "./InstructorAvailability.css";
 
 const BASE_URL = "/instructors/me/availability";
@@ -112,6 +113,8 @@ export default function AvailabilityInstructor() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const busy = saving || deletingId !== null;
+  const today = toISODate(new Date());
+  const { canAdd, starts, ends } = getTimeOptions(form);
 
   // Calculate the seven dates of the selected week
   const weekDates = useMemo(() => {
@@ -211,7 +214,8 @@ export default function AvailabilityInstructor() {
 
     setWeekStart(newWeek);
     setForm({
-      date: newWeek,
+      // In the current week, start on today instead of a past Monday
+      date: newWeek === toISODate(getMonday(new Date())) ? today : newWeek,
       startTime: "",
       endTime: ""
     });
@@ -224,11 +228,9 @@ export default function AvailabilityInstructor() {
   function goToCurrentWeek() {
     if (busy) return;
 
-    const today = new Date();
-
-    setWeekStart(toISODate(getMonday(today)));
+    setWeekStart(toISODate(getMonday(new Date())));
     setForm({
-      date: toISODate(today),
+      date: today,
       startTime: "",
       endTime: ""
     });
@@ -244,7 +246,11 @@ export default function AvailabilityInstructor() {
 
     setForm((previous) => ({
       ...previous,
-      date
+      date,
+      // Drop a start time that has already passed on the new date
+      startTime: previous.startTime && hasStarted(date, previous.startTime)
+        ? ""
+        : previous.startTime
     }));
 
     setError("");
@@ -268,8 +274,9 @@ export default function AvailabilityInstructor() {
       return "All fields are required.";
     }
 
-    if (form.startTime >= form.endTime) {
-      return "End time must be later than start time.";
+    const scheduleError = validateSchedule(form);
+    if (scheduleError) {
+      return scheduleError;
     }
 
     const overlapping = availabilities.some((slot) => {
@@ -539,7 +546,7 @@ export default function AvailabilityInstructor() {
                       (selected ? " selected" : "")
                     }
                     onClick={() => selectDate(date)}
-                    disabled={busy}
+                    disabled={busy || (editingId !== null && date < today)}
                   >
                     <span>{day}</span>
                     <strong>{dayNumber}</strong>
@@ -581,13 +588,15 @@ export default function AvailabilityInstructor() {
                     </div>
 
                     <div className="availability-slot-actions">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(slot)}
-                        disabled={busy}
-                      >
-                        Edit
-                      </button>
+                      {!hasStarted(slot.date, slot.startTime) && (
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(slot)}
+                          disabled={busy}
+                        >
+                          Edit
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -626,7 +635,7 @@ export default function AvailabilityInstructor() {
             <p>
               {editingId !== null
                 ? "Update the selected time slot."
-                : "Set the hours you are available on the selected date."}
+                : `Set the hours you are available on the selected date (${OPENING_TIME}–${CLOSING_TIME}).`}
             </p>
           </div>
 
@@ -639,66 +648,80 @@ export default function AvailabilityInstructor() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="availability-form-grid">
-              <div className="availability-field">
-                <label htmlFor="startTime">
-                  Start time
-                </label>
+          {!canAdd && editingId === null ? (
+            <p className="availability-empty">
+              This date is no longer available. Choose a later day to add availability.
+            </p>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <div className="availability-form-grid">
+                <div className="availability-field">
+                  <label htmlFor="startTime">
+                    Start time
+                  </label>
 
-                <input
-                  id="startTime"
-                  type="time"
-                  name="startTime"
-                  value={form.startTime}
-                  onChange={handleChange}
-                  disabled={busy || loading || !!loadError}
-                  required
-                />
+                  <select
+                    id="startTime"
+                    name="startTime"
+                    value={form.startTime}
+                    onChange={handleChange}
+                    disabled={busy || loading || !!loadError}
+                    required
+                  >
+                    <option value="">Select start time</option>
+                    {starts.map((time) => (
+                      <option key={time} value={time}>{time}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="availability-field">
+                  <label htmlFor="endTime">
+                    End time
+                  </label>
+
+                  <select
+                    id="endTime"
+                    name="endTime"
+                    value={form.endTime}
+                    onChange={handleChange}
+                    disabled={busy || loading || !!loadError}
+                    required
+                  >
+                    <option value="">Select end time</option>
+                    {ends.map((time) => (
+                      <option key={time} value={time}>{time}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div className="availability-field">
-                <label htmlFor="endTime">
-                  End time
-                </label>
+              <div className="availability-form-actions">
+                {editingId !== null && (
+                  <button
+                    type="button"
+                    className="availability-button secondary"
+                    onClick={handleCancel}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                )}
 
-                <input
-                  id="endTime"
-                  type="time"
-                  name="endTime"
-                  value={form.endTime}
-                  onChange={handleChange}
-                  disabled={busy || loading || !!loadError}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="availability-form-actions">
-              {editingId !== null && (
                 <button
-                  type="button"
-                  className="availability-button secondary"
-                  onClick={handleCancel}
-                  disabled={busy}
+                  type="submit"
+                  className="availability-button primary"
+                  disabled={busy || loading || !!loadError}
                 >
-                  Cancel
+                  {saving
+                    ? "Saving..."
+                    : editingId !== null
+                      ? "Save Changes"
+                      : "Add Availability"}
                 </button>
-              )}
-
-              <button
-                type="submit"
-                className="availability-button primary"
-                disabled={busy || loading || !!loadError}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingId !== null
-                    ? "Save Changes"
-                    : "Add Availability"}
-              </button>
-            </div>
-          </form>
+              </div>
+            </form>
+          )}
         </section>
 
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../../services/api";
 import tokenService from "../../services/token.service";
+import MemberPicker from "../components/MemberPicker";
 import "./paymentManagement.css";
 
 function todayAsInputValue() {
@@ -96,8 +97,13 @@ export default function PaymentManagement() {
   );
   const isEntryTier = selectedTier?.entryQuota != null;
 
-  function handleMemberChange(event) {
-    setMemberId(event.target.value);
+  function handleMemberChange(nextMemberId) {
+    setMemberId(nextMemberId);
+    setPayments([]);
+    setTierId("");
+    setStartDate(todayAsInputValue());
+    setEndDate("");
+    setInitialStatus("PAID");
     setSuccess("");
     setError("");
   }
@@ -168,136 +174,129 @@ export default function PaymentManagement() {
         {error && <div className="payment-alert payment-alert-error" role="alert">{error}</div>}
         {success && <div className="payment-alert payment-alert-success" role="status">{success}</div>}
 
-        <form className="payment-form" onSubmit={handleSubmit}>
-          <label>
-            Member
-            <select
-              disabled={loading}
-              onChange={handleMemberChange}
-              required
-              value={memberId}
-            >
-              <option value="">{loading ? "Loading members..." : "Choose a member"}</option>
-              {members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.firstName} {member.lastName} ({member.email})
-                </option>
-              ))}
-            </select>
-          </label>
+        <MemberPicker
+          disabled={saving}
+          loading={loading}
+          members={members}
+          onChange={handleMemberChange}
+          value={memberId}
+        />
 
-          <label>
-            Membership type
-            <select
-              disabled={loading || tiers.length === 0}
-              onChange={handleTierChange}
-              required
-              value={tierId}
-            >
-              <option value="">{loading ? "Loading membership types..." : "Choose a membership"}</option>
-              {tiers.map((tier) => (
-                <option key={tier.id} value={tier.id}>
-                  {tier.name} — {Number(tier.price).toFixed(2)} €
-                </option>
-              ))}
-            </select>
-          </label>
+        {memberId && (
+          <>
+            <form className="payment-form" onSubmit={handleSubmit}>
+              <label>
+                Membership type
+                <select
+                  disabled={loading || tiers.length === 0}
+                  onChange={handleTierChange}
+                  required
+                  value={tierId}
+                >
+                  <option value="">{loading ? "Loading membership types..." : "Choose a membership"}</option>
+                  {tiers.map((tier) => (
+                    <option key={tier.id} value={tier.id}>
+                      {tier.name} — {Number(tier.price).toFixed(2)} €
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          {selectedTier && (
-            <p className="payment-price">
-              Full payment amount: <strong>{Number(selectedTier.price).toFixed(2)} €</strong>
-            </p>
-          )}
+              {selectedTier && (
+                <p className="payment-price">
+                  Full payment amount: <strong>{Number(selectedTier.price).toFixed(2)} €</strong>
+                </p>
+              )}
 
-          <label>
-            Subscription start date
-            <input
-              onChange={(event) => setStartDate(event.target.value)}
-              required
-              type="date"
-              value={startDate}
-            />
-          </label>
+              <label>
+                Subscription start date
+                <input
+                  onChange={(event) => setStartDate(event.target.value)}
+                  required
+                  type="date"
+                  value={startDate}
+                />
+              </label>
 
-          {isEntryTier && (
-            <label>
-              Subscription end date
-              <input
-                min={startDate}
-                onChange={(event) => setEndDate(event.target.value)}
-                required
-                type="date"
-                value={endDate}
-              />
-            </label>
-          )}
+              {isEntryTier && (
+                <label>
+                  Subscription end date
+                  <input
+                    min={startDate}
+                    onChange={(event) => setEndDate(event.target.value)}
+                    required
+                    type="date"
+                    value={endDate}
+                  />
+                </label>
+              )}
 
-          <label>
-            Initial payment status
-            <select
-              onChange={(event) => setInitialStatus(event.target.value)}
-              value={initialStatus}
-            >
-              <option value="PAID">Paid</option>
-              <option value="PENDING">Pending</option>
-            </select>
-          </label>
+              <label>
+                Initial payment status
+                <select
+                  onChange={(event) => setInitialStatus(event.target.value)}
+                  value={initialStatus}
+                >
+                  <option value="PAID">Paid</option>
+                  <option value="PENDING">Pending</option>
+                </select>
+              </label>
 
-          <button
-            className="payment-primary-button"
-            disabled={loading || saving || !memberId || !selectedTier || (isEntryTier && !endDate)}
-            type="submit"
-          >
-            {saving ? "Saving..." : "Register payment"}
-          </button>
-        </form>
+              <button
+                className="payment-primary-button"
+                disabled={loading || saving || !memberId || !selectedTier || (isEntryTier && !endDate)}
+                type="submit"
+              >
+                {saving ? "Saving..." : "Register payment"}
+              </button>
+            </form>
 
-        <section className="payment-history" aria-labelledby="payment-history-title">
-          <h2 id="payment-history-title">Payment history</h2>
-          {!memberId ? (
-            <p>Select a member to view their payment history.</p>
-          ) : loadingHistory ? (
-            <p role="status">Loading payment history...</p>
-          ) : payments.length === 0 ? (
-            <p>No payments have been registered for this member.</p>
-          ) : (
-            <ul className="payment-list">
-              {payments.map((payment) => (
-                <li className="payment-list-item" key={payment.id}>
-                  <div>
-                    <strong>{payment.tierName} — {Number(payment.amount).toFixed(2)} €</strong>
-                    <span>
-                      {payment.startDate} to {payment.endDate} · Payment {payment.status.toLowerCase()}
-                    </span>
-                    {payment.remainingEntries != null && (
-                      <span>{payment.remainingEntries} entries remaining</span>
-                    )}
-                  </div>
-                  {payment.status === "PENDING" && (
-                    <button
-                      className="payment-secondary-button"
-                      disabled={saving}
-                      onClick={() => handleStatusChange(payment, "PAID")}
-                      type="button"
-                    >
-                      Mark as paid
-                    </button>
-                  )}
-                  {payment.status === "PAID" && (
-                    <button
-                      className="payment-secondary-button"
-                      disabled={saving}
-                      onClick={() => handleStatusChange(payment, "REFUNDED")}
-                      type="button"
-                    >
-                      Refund payment
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            <section className="payment-history" aria-labelledby="payment-history-title">
+              <h2 id="payment-history-title">Payment history</h2>
+              {loadingHistory ? (
+                <p role="status">Loading payment history...</p>
+              ) : payments.length === 0 ? (
+                <p>No payments have been registered for this member.</p>
+              ) : (
+                <ul className="payment-list">
+                  {payments.map((payment) => (
+                    <li className="payment-list-item" key={payment.id}>
+                      <div>
+                        <strong>{payment.tierName} — {Number(payment.amount).toFixed(2)} €</strong>
+                        <span>
+                          {payment.startDate} to {payment.endDate} · Payment {payment.status.toLowerCase()}
+                        </span>
+                        {payment.remainingEntries != null && (
+                          <span>{payment.remainingEntries} entries remaining</span>
+                        )}
+                      </div>
+                      {payment.status === "PENDING" && (
+                        <button
+                          className="payment-secondary-button"
+                          disabled={saving}
+                          onClick={() => handleStatusChange(payment, "PAID")}
+                          type="button"
+                        >
+                          Mark as paid
+                        </button>
+                      )}
+                      {payment.status === "PAID" && (
+                        <button
+                          className="payment-secondary-button"
+                          disabled={saving}
+                          onClick={() => handleStatusChange(payment, "REFUNDED")}
+                          type="button"
+                        >
+                          Refund payment
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
       </section>
     </main>
   );

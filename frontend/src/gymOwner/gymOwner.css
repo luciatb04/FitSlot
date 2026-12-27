@@ -1,0 +1,58 @@
+.owner-page .fm-container {
+  max-width: 950px;
+}
+
+.owner-details {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin: 0;
+  padding: 1.5rem;
+}
+
+.owner-details dt {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.owner-details dd {
+  font-size: 1.05rem;
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.owner-form {
+  padding: 1.5rem;
+}
+
+.owner-form .class-form-grid {
+  padding-top: 0;
+}
+
+.owner-form input,
+.owner-form select {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  min-height: 46px;
+  padding: 0.6rem 0.75rem;
+}
+
+.owner-form input:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.owner-page a.fm-button {
+  text-decoration: none;
+}
+
+.owner-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .owner-form .class-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

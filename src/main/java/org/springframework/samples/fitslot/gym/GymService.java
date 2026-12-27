@@ -57,11 +57,8 @@ public class GymService {
 	public Gym update(Gym gym, int gymId) throws DataAccessException {
 		
 		Gym gymToUpdate = gymRepository.findById(gymId).get();
-		if (gym.getGymOwner() != null){
-			BeanUtils.copyProperties(gym, gymToUpdate, "id");
-		}else{
-			BeanUtils.copyProperties(gym, gymToUpdate, "id", "gymOwner");
-		}
+		// The plan and the owner cannot be changed from the gym details
+		BeanUtils.copyProperties(gym, gymToUpdate, "id", "gymOwner", "plan");
 
 		return save(gymToUpdate);
 	}

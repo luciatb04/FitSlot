@@ -1,5 +1,6 @@
 package org.springframework.samples.fitslot.membership;
 
+import org.springframework.samples.fitslot.util.ScheduleRules;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -132,7 +133,8 @@ public class MembershipTierService {
                 request.timeBand() == null ||
                 request.startTime() == null ||
                 request.endTime() == null ||
-                !request.startTime().isBefore(request.endTime())) {
+                !request.startTime().isBefore(request.endTime()) ||
+                !ScheduleRules.isWithinOpeningHours(request.startTime(), request.endTime())) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

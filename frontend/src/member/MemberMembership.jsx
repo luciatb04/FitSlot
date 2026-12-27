@@ -9,6 +9,16 @@ function todayAsInputValue() {
   return localDate.toISOString().slice(0, 10);
 }
 
+const MAX_FREEZE_DAYS = 30;
+
+// Last day a freeze can end on, counting the start date as its first day
+function getMaxEndDate(startDate) {
+  if (!startDate) return undefined;
+  const date = new Date(`${startDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + MAX_FREEZE_DAYS - 1);
+  return date.toISOString().slice(0, 10);
+}
+
 function getErrorMessage(error) {
   if (error.response?.data?.message) return error.response.data.message;
   if (error.response?.status === 404) {
@@ -29,6 +39,9 @@ export default function MemberMembership() {
   const [success, setSuccess] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const today = todayAsInputValue();
+  // With no days left this year, a freeze can still be requested for the next one
+  const yearLimitReached = membership?.remainingFreezeDays === 0;
+  const minStartDate = yearLimitReached ? `${Number(today.slice(0, 4)) + 1}-01-01` : today;
 
   useEffect(() => {
     let active = true;
@@ -129,11 +142,15 @@ export default function MemberMembership() {
                 <h2 id="freeze-membership-title">Injury leave</h2>
                 <p>
                   A freeze must start today or later, requires an injury certificate, and is limited to
-                  30 days per calendar year.
+                  30 days in a row and 30 days per calendar year.
                 </p>
-                {membership.remainingFreezeDays === 0 ? (
-                  <p role="status">You have used the 30 freezing days available this year.</p>
-                ) : !showForm ? (
+                {yearLimitReached && (
+                  <p role="status">
+                    You have used the 30 freezing days available this year. You can still request a
+                    freeze for next year.
+                  </p>
+                )}
+                {!showForm ? (
                   <button
                     className="membership-primary-button"
                     onClick={() => setShowForm(true)}
@@ -146,9 +163,12 @@ export default function MemberMembership() {
                     <label>
                       Freeze start date
                       <input
-                        max={membership.endDate}
-                        min={today}
-                        onChange={(event) => setStartDate(event.target.value)}
+                        min={minStartDate}
+                        onChange={({ target: { value } }) => {
+                          setStartDate(value);
+                          // Drop an end date that no longer fits the new start date
+                          if (endDate < value || endDate > getMaxEndDate(value)) setEndDate("");
+                        }}
                         required
                         type="date"
                         value={startDate}
@@ -157,8 +177,9 @@ export default function MemberMembership() {
                     <label>
                       Freeze end date
                       <input
-                        max={membership.endDate}
-                        min={startDate || today}
+                        disabled={!startDate}
+                        max={getMaxEndDate(startDate)}
+                        min={startDate || minStartDate}
                         onChange={(event) => setEndDate(event.target.value)}
                         required
                         type="date"
@@ -174,6 +195,12 @@ export default function MemberMembership() {
                         type="file"
                       />
                     </label>
+                    {startDate > membership.endDate && (
+                      <p className="membership-alert membership-alert-warning" role="status">
+                        Your membership ends on {membership.endDate}. A freeze that starts after that
+                        date will not extend it.
+                      </p>
+                    )}
                     <div className="membership-form-actions">
                       <button
                         className="membership-primary-button"

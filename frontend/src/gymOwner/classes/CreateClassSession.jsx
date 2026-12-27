@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import TimeSelect from "../../components/TimeSelect";
+import {
+  dropPastStart, getMinDate, getTimeOptions, validateSchedule
+} from "../../util/schedule";
 import tokenService from "../../services/token.service";
 import { createClassSession } from "../../services/classSessionService";
 import "./ClassSession.css";
@@ -99,9 +103,11 @@ export default function CreateClassSession() {
     };
   }, []);
 
+  const timeOptions = getTimeOptions(form);
+
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm((previous) => ({ ...previous, [name]: value }));
+    setForm((previous) => dropPastStart({ ...previous, [name]: value }));
     setError("");
   }
 
@@ -109,8 +115,9 @@ export default function CreateClassSession() {
     event.preventDefault();
     if (saving) return;
 
-    if (form.startTime >= form.endTime) {
-      setError("End time must be later than start time.");
+    const scheduleError = validateSchedule(form);
+    if (scheduleError) {
+      setError(scheduleError);
       return;
     }
 
@@ -192,6 +199,7 @@ export default function CreateClassSession() {
                 <input
                   id="class-date"
                   type="date"
+                  min={getMinDate()}
                   name="date"
                   value={form.date}
                   onChange={handleChange}
@@ -236,9 +244,10 @@ export default function CreateClassSession() {
 
               <div className="class-form-field">
                 <label htmlFor="class-start-time">Start time</label>
-                <input
+                <TimeSelect
                   id="class-start-time"
-                  type="time"
+                  options={timeOptions.starts}
+                  placeholder="Select start time"
                   name="startTime"
                   value={form.startTime}
                   onChange={handleChange}
@@ -249,9 +258,10 @@ export default function CreateClassSession() {
 
               <div className="class-form-field">
                 <label htmlFor="class-end-time">End time</label>
-                <input
+                <TimeSelect
                   id="class-end-time"
-                  type="time"
+                  options={timeOptions.ends}
+                  placeholder="Select end time"
                   name="endTime"
                   value={form.endTime}
                   onChange={handleChange}

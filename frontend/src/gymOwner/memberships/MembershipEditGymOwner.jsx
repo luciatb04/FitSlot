@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
+import TimeSelect from "../../components/TimeSelect";
 import tokenService from "../../services/token.service";
+import { clampToOpeningHours, getTimeOptions } from "../../util/schedule";
 import "./membershipService.css";
 
 const API_URL = "/api/membership-tiers";
@@ -58,6 +60,7 @@ function MembershipServices() {
   const [bandConfigurations, setBandConfigurations] = useState({});
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const timeOptions = getTimeOptions({ startTime, endTime });
 
 
   const getHeaders = useCallback(() => {
@@ -118,8 +121,8 @@ function MembershipServices() {
     const configuration = bandConfigurations[timeBand];
 
     if (configuration) {
-      setStartTime(configuration.startTime.slice(0, 5));
-      setEndTime(configuration.endTime.slice(0, 5));
+      setStartTime(clampToOpeningHours(configuration.startTime.slice(0, 5)));
+      setEndTime(clampToOpeningHours(configuration.endTime.slice(0, 5)));
     } else {
       setStartTime("");
       setEndTime("");
@@ -350,6 +353,7 @@ function MembershipServices() {
           type="button"
           aria-expanded={showCreateForm}
           aria-controls="create-membership-form"
+          disabled={Boolean(selectedTier)}
           onClick={() => {
             setShowCreateForm((visible) => !visible);
             setError("");
@@ -550,6 +554,7 @@ function MembershipServices() {
                   className="membership-secondary-button"
                   type="button"
                   aria-pressed={selectedTier === String(tier.id)}
+                  disabled={showCreateForm}
 
                   onClick={() => {
                     setSelectedTier((current) =>
@@ -609,8 +614,9 @@ function MembershipServices() {
               <div className="membership-time-fields">
                 <label className="membership-field">
                   Start time
-                  <input
-                    type="time"
+                  <TimeSelect
+                    options={timeOptions.starts}
+                    placeholder="Select start time"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     required
@@ -619,8 +625,9 @@ function MembershipServices() {
 
                 <label className="membership-field">
                   End time
-                  <input
-                    type="time"
+                  <TimeSelect
+                    options={timeOptions.ends}
+                    placeholder="Select end time"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     required
@@ -637,7 +644,7 @@ function MembershipServices() {
                 className="membership-primary-button"
                 type="button"
                 onClick={handleSaveConfiguration}
-                disabled={saving || loadingConfiguration || services.length === 0 || !timeBand}
+                disabled={saving || loadingConfiguration || services.length === 0 || !timeBand || !startTime || !endTime}
               >
                 {saving ? "Saving..." : "Save changes"}
               </button>

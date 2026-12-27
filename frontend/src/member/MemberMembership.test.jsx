@@ -95,6 +95,29 @@ describe("MemberMembership", () => {
     expect(screen.getByText("27", { selector: "dd" })).toBeInTheDocument();
   });
 
+  test("accepts freeze dates after the membership end", async () => {
+    mockMembership({ ...activeMembership, remainingFreezeDays: 0 });
+    const user = userEvent.setup();
+    render(<MemberMembership />);
+
+    await user.click(await screen.findByRole("button", { name: "Freeze Membership" }));
+    const start = screen.getByLabelText("Freeze start date");
+    fireEvent.change(start, { target: { value: addDays(today, 400) } });
+    expect(start).toBeValid();
+    expect(start).toHaveAttribute("min", `${Number(today.slice(0, 4)) + 1}-01-01`);
+    expect(screen.getByText(/will not extend it/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Freeze end date"), { target: { value: addDays(today, 405) } });
+    const end = screen.getByLabelText("Freeze end date");
+    expect(end).toBeValid();
+
+    // At most 30 days, both included
+    expect(end).toHaveAttribute("max", addDays(today, 429));
+    fireEvent.change(end, { target: { value: addDays(today, 430) } });
+    expect(end).toBeInvalid();
+    fireEvent.change(start, { target: { value: addDays(today, 390) } });
+    expect(end).toHaveValue("");
+  });
+
   test("shows the frozen interval and does not offer a second freeze", async () => {
     mockMembership({
       ...activeMembership,

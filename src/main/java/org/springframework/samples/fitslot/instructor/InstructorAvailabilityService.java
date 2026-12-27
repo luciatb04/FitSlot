@@ -1,6 +1,9 @@
 
 package org.springframework.samples.fitslot.instructor;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.samples.fitslot.util.ScheduleRules;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -23,17 +26,20 @@ public class InstructorAvailabilityService {
     private final InstructorRepository instructorRepository;
     private final UserService userService;
     private final EntityManager entityManager;
+    private final Clock clock;
 
     public InstructorAvailabilityService(
             InstructorAvailabilityRepository availabilityRepository,
             InstructorRepository instructorRepository,
             UserService userService,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            Clock clock) {
 
         this.availabilityRepository = availabilityRepository;
         this.instructorRepository = instructorRepository;
         this.userService = userService;
         this.entityManager = entityManager;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +92,9 @@ public class InstructorAvailabilityService {
 
         InstructorAvailability availability = findOwnedAvailability(instructor.getId(), availabilityId);
 
+        ScheduleRules.requireNotStarted(
+                availability.getDate(), availability.getStartTime(), LocalDateTime.now(clock));
+
         checkOverlaps(instructor.getId(), request, availabilityId);
 
         availability.setDate(request.date());
@@ -120,6 +129,10 @@ public class InstructorAvailabilityService {
             throw new IllegalArgumentException(
                     "Start time must be before end time");
         }
+
+        ScheduleRules.requireBookablePeriod(
+                request.date(), request.startTime(), request.endTime(),
+                LocalDateTime.now(clock));
     }
 
     private void checkOverlaps(

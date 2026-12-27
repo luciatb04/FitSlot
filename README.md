@@ -1,192 +1,291 @@
 # FitSlot
 
-**Sports centre management system · Agile Software Development project**
+FitSlot is a web-based sports centre management application developed by Lucia Victoria Torres Benitez and David Ayllon for the *Agile Software Development* course.
 
-FitSlot is an academic software project developed by the **Duff Tech** team for the *Agile Software Development* course. Its goal is to help a sports centre manage approximately **900 members**, a weight room, two class rooms and a swimming pool through a single application.
+It centralises member administration, memberships, payments, medical certificates, access control, class scheduling and bookings in a single system. The project is designed for a sports centre with approximately 900 members, a weight room, two exercise studios and a swimming pool.
 
-The centre currently relies on paper forms, membership cards, spreadsheets and phone bookings. FitSlot aims to centralise memberships, class reservations, waiting lists, access checks, instructor scheduling and management reports, reducing booking disputes and administrative work.
+## Table of contents
 
-> **Project status:** This README describes the **target product defined by the project brief**, not a claim that every feature has already been implemented. The repository starts from an existing Spring Boot + React teaching template and will be adapted incrementally through the course sprints.
+- [Project overview](#project-overview)
+- [User roles](#user-roles)
+- [Product backlog](#product-backlog)
+- [Business rules](#business-rules)
+- [Technical architecture](#technical-architecture)
+- [Getting started and passwords](#getting-started)
+- [Running tests](#running-tests)
+- [Known limitations](#known-limitations)
 
-## 1. Project objectives
+## Project overview
 
-- Manage members, contact details, medical certificate validity and membership history.
-- Configure membership plans with different services, prices, durations and time restrictions.
-- Publish recurring fitness classes and manage reservations with limited capacity.
-- Maintain waiting lists and assign newly available places fairly.
-- Validate access to facilities and classes at reception.
-- Manage instructors' weekly availability, class assignments and last-minute replacements.
-- Notify affected members when their class is cancelled or its instructor changes.
-- Give management visibility into attendance, class occupancy, membership trends and revenue.
+FitSlot replaces paper registration forms, physical membership cards, spreadsheets and telephone-based class bookings with a centralised application.
 
-## 2. Users and roles
+Its objectives are to:
 
-| Role | Main responsibilities |
-| --- | --- |
-| **Reception staff** | Register members, renew memberships, record payments, check medical certificates and validate entrances. |
-| **Member** | View their membership and certificate status, explore the timetable, book or cancel classes and check waiting-list status. |
-| **Instructor** | Declare weekly availability, view assigned classes and booked participants, and report absences. |
-| **Manager** | Define membership plans and timetables, assign or replace instructors, manage cancellations and review operational statistics. |
+- Give receptionists a single place to manage members, memberships, payments and access to the facilities.
+- Allow members to check their membership and medical certificate, book classes and manage their bookings.
+- Prevent overbooking and automatically manage waiting lists.
+- Help instructors communicate their availability and view their assigned classes.
+- Help managers organise classes, assign instructors and make decisions based on attendance, occupancy and revenue.
+- Keep members informed about changes affecting their bookings.
 
-These are the **FitSlot business roles**. Authentication and role mappings provided by the starter project may need adaptation to match them.
+The product scope below is based on the FitSlot project specification and its 37-story Product Backlog. It describes the intended functionality, not a guarantee that every story or acceptance criterion has already been implemented.
 
-## 3. Functional scope
+## User roles
 
-### Member and medical certificate management
+FitSlot distinguishes between the following roles. The Manager in the Product Backlog corresponds to the application's `GYM_OWNER` role.
 
-The system should maintain a member profile with personal and contact information, the medical certificate's issue and expiry dates, and a history of memberships. An expired certificate must prevent access even if the membership is otherwise valid.
-
-### Membership plans and subscriptions
-
-The centre offers several membership types:
-
-| Membership type | Key conditions |
-| --- | --- |
-| **Monthly** | Valid for a monthly period; access depends on the services included in the selected plan. |
-| **Yearly** | Valid for an annual period; access depends on the services included in the selected plan. |
-| **10-entry** | Access is limited by the number of remaining entries. |
-| **Student / reduced** | Reduced plan with **morning-only** access. |
-
-Each plan must define its price, duration, included facilities or services (weight room, classes and/or swimming pool), allowed time bands and, where applicable, remaining entries. Memberships may be frozen for a documented injury for **up to 30 days per year**.
-
-### Class timetable and reservations
-
-Classes such as yoga, pilates, spinning and aqua aerobics are scheduled on a recurring basis, with a room, day, start time, instructor and maximum capacity. Members can reserve or cancel a place and view their booking status.
-
-If a class is full, the member joins a waiting list. When a confirmed participant cancels, the **first eligible member in the queue** should receive the available place. The brief specifies queue order, while exceptional eligibility cases need clarification with the Product Owner.
-
-### Access control
-
-Reception records member entrances. Access is rejected, with a clear reason, when any applicable rule is violated:
-
-- The membership has expired or is otherwise inactive.
-- The medical certificate has expired.
-- The requested service is not included in the plan.
-- The visit falls outside the plan's permitted time band.
-- An entry-based plan has no usable entries remaining.
-
-### Instructor scheduling and notifications
-
-Instructors declare weekly availability and see their assigned sessions and reservations. The manager can assign replacements or cancel classes when an instructor becomes unavailable. Affected members must be informed of changes.
-
-### Statistics and reporting
-
-The manager should be able to review entrances by day and time band, class occupancy, under-attended classes, membership trends and revenue.
-
-## 4. Core business rules
-
-| ID | Rule |
-| --- | --- |
-| BR-01 | Each membership grants access only to its included services and permitted time bands. |
-| BR-02 | Student/reduced memberships are restricted to mornings. |
-| BR-03 | Entry-based memberships track the remaining number of entries. |
-| BR-04 | Access must be blocked when the medical certificate has expired. |
-| BR-05 | A class cannot exceed its maximum confirmed capacity. |
-| BR-06 | Once a class is full, additional requests are placed on a waiting list. |
-| BR-07 | When a place is freed, waiting-list promotion follows queue order, subject to eligibility rules to be confirmed. |
-| BR-08 | Cancelling a booking **less than two hours before the class** causes the loss of an entry, as stated in the brief. The effect on non-entry-based plans requires clarification. |
-| BR-09 | An injury-related membership freeze requires a supporting certificate and is limited to 30 days per year. |
-| BR-10 | Members affected by an instructor replacement or class cancellation must be notified. |
-
-### Representative scenario
-
-Marco has a 10-entry membership with two entries remaining. He attempts to book an 18:30 yoga class with 20 places, all already occupied, and is placed **third on the waiting list**. His medical certificate expires the following day. Later, a confirmed member cancels and the instructor reports an illness shortly before the class.
-
-This scenario is used to validate waiting-list order, access eligibility, instructor changes, notifications and entry accounting. **The specification does not fully determine every outcome**; uncertain decisions must be discussed with the lecturer acting as Product Owner.
-
-### Questions to clarify with the Product Owner
-
-- When exactly is an entry deducted: at booking, check-in, attendance or another event?
-- How does the late-cancellation penalty apply to monthly and yearly plans?
-- Can a member with an expired certificate keep a booking or be promoted from the waiting list, even though entry is blocked?
-- What happens to reservations and deducted entries when the centre cancels a class?
-- How are membership freeze days counted and applied to expiry dates?
-- What notification channel is expected, and what happens if a notification cannot be delivered?
-- What minimum attendance makes a class worth running, and who may cancel it?
-
-These are **open domain questions**, not extra rules assumed to be implemented.
-
-## 5. Technologies and versions
-
-The following technology stack and versions are retained from the starter repository.
-
-| Component | Version | Notes |
+| Role | Authority | Responsibilities |
 | --- | --- | --- |
-| Java | 21 | Target language and bytecode version. |
-| JDK | 21 or 25 | Maven compiles with `--release 21` in both cases. |
-| Maven | 3.9.16 | Included through Maven Wrapper. |
-| Spring Boot | 3.5.16 | Backend and REST API. |
-| Node.js | 24.x | Maven uses Node 24.16.0 in the `frontend` profile. |
-| npm | 11 or 12 | Maven uses npm 12.0.2 in the `frontend` profile. |
-| React | 18.3.1 | User interface. |
-| Vite | 8.2.2 | Development server and production build. |
-| Vitest | 5.0.0 | Frontend tests. |
+| Receptionist | `RECEPTIONIST` | Register members, update their details, manage medical certificates, renew memberships, record payments and check-ins, and respond to member inquiries. |
+| Member | `MEMBER` | View membership information and history, check medical certificate validity, request a membership freeze, book or cancel classes, join waiting lists, receive notifications and submit inquiries. |
+| Instructor | `INSTRUCTOR` | Declare weekly availability, view assigned classes and their attendees, and manage cancellation of their own classes. |
+| Manager | `GYM_OWNER` | Manage gym facilities, membership types, classes and instructors, assign replacements, and analyse class occupancy, attendance and revenue. |
+| Administrator | `ADMIN` | Manage users and member records through administrative functionality. |
 
-The backend uses **Spring Boot REST APIs and JWT authentication**; the frontend is a **React single-page application**. The current starter includes an H2 development database and an optional MySQL configuration. 
+## Product backlog
 
-> **Delivery-format decision:** The FitSlot brief asks for a **desktop application with a graphical interface and DBMS**. This starter implements a browser-based frontend. Confirm with the Product Owner whether this form is acceptable or whether a desktop delivery mechanism will be required. No additional technology or dependency is assumed here.
+The Product Backlog is organised into seven functional areas. The identifiers below match the original backlog; they are not sprint numbers or positions in the priority order.
 
-## 6. Requirements
+### Member Management
 
-- Git.
-- JDK 21 or JDK 25 (JDK 21 is recommended for a shared team environment).
-- Node.js 24 and npm 11 or 12 for direct frontend development.
-- An IDE with Java, Maven and React support.
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-02 | As a receptionist, I want to register new members in the system, so that they have an active profile to access the facilities. | 5 |
+| UE-18 | As a receptionist, I want to enter and update a member's personal and contact details, so that the gym can reach them and send notifications when needed. | 2 |
 
-The Maven `frontend` profile downloads its own Node and npm distributions into `target/`. Global Node and npm are therefore not required for Maven-integrated builds, but they are required to work directly inside `frontend/`.
+### Membership Management
 
-Verify the environment:
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-15 | As a manager, I want to define membership types with their duration, services, and prices to offer different subscription options to members. | 8 |
+| UE-20 | As a manager, I want to establish the services included in each subscription type to control which facilities members can access. | 5 |
+| UE-21 | As a manager, I want to set time slots for each subscription type to control when members can access the gym. | 5 |
+| UE-04 | As a receptionist, I want to keep a record of member payments to know who has paid and which facilities they can access. | 3 |
+| UE-03 | As a receptionist, I want to renew a member's membership, so that they can continue accessing the sports centre's services. | 3 |
+| UE-37 | As a member, I want my membership to be frozen if I have an injury so I don't waste my money. | 8 |
+| UE-22 | As a manager, I want to check how many passes are left for a member with a pay-per-visit subscription to know how many visits they can still make. | 5 |
+| UE-10 | As a member, I want to monitor my membership status to know how many sessions I have left. | 2 |
+| UE-01 | As a member, I want to keep a record of my past memberships to keep track of them. | 5 |
+
+### Access and Certificate Management
+
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-19 | As a receptionist, I want to input the issue and expiration dates of a member's medical certificate, so that the system can verify its validity and block entry if it expires. | 3 |
+| UE-28 | As a receptionist, I want to register member check-ins to keep track of accesses. | 8 |
+| UE-29 | As a receptionist, I want to verify if a subscription is active to prevent entry for people with expired memberships. | 5 |
+| UE-30 | As a receptionist, I want to verify if the medical certificate is in order to prevent entry for people with expired certificates. | 2 |
+| UE-31 | As a receptionist, I want to verify if a member is within their correct time slot to enforce restrictions. | 2 |
+| UE-23 | As a receptionist, I want to check if a member has access to a specific service to prevent unauthorized entry. | 5 |
+| UE-09 | As a member, I want to check the status and expiration date of my medical certificate, so that I know when I need to renew it. | 2 |
+
+### Class Management and Booking
+
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-24 | As a manager, I want to schedule classes indicating the room, day, and time to organize the gym's activity calendar. | 3 |
+| UE-25 | As a manager, I want to assign an instructor and set a maximum capacity for each class to ensure proper organization. | 3 |
+| UE-14 | As a manager, I want to modify the class schedule to organize the gym. | 3 |
+| UE-26 | As a member, I want to view the class schedule and available spots to choose which one to attend. | 2 |
+| UE-07 | As a member, I want to book a spot in a class to ensure my participation. | 3 |
+| UE-08 | As a member, I want to cancel my spot in a class so another person can attend. | 3 |
+| UE-27 | As a member, I want to join a waitlist when a class is full so I can get a spot if one opens up. | 8 |
+
+### Instructor Management
+
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-11 | As an instructor, I want to communicate my availability to organize the class schedule. | 5 |
+| UE-32 | As a manager, I want to assign instructors to classes so that every class has an instructor. | 5 |
+| UE-33 | As a manager, I want to substitute a class instructor with another to ensure the class takes place. | 8 |
+| UE-12 | As an instructor, I want to see a list of the classes I teach for better organization. | 5 |
+| UE-13 | As an instructor, I want to see the participants booked for a specific class to know who will attend. | 5 |
+
+### Communication and Notifications
+
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-34 | As a member, I want to be notified when the instructor changes for a class I booked to stay informed of the modifications. | 13 |
+| UE-35 | As a member, I want to be notified when a class I booked is canceled so I don't travel to the gym unnecessarily. | 13 |
+| UE-05 | As a member, I want the ability to ask questions about the gym to take full advantage of all the services offered. | 2 |
+| UE-06 | As a receptionist, I want to answer member inquiries so they don't get lost using the facilities. | 2 |
+
+### Reports and Statistics
+
+| ID | User story | Story points |
+| --- | --- | ---: |
+| UE-36 | As a manager, I want to know the class occupancy to identify the classes with the highest demand. | 8 |
+| UE-16 | As a manager, I want to analyze when the center is most crowded, both daily and by time slots, to identify peak hours. | 13 |
+| UE-17 | As a manager, I want to analyze my monthly revenue to see how the business is doing. | 13 |
+
+The full Product Backlog defines the priority order, business value and Given/When/Then acceptance criteria. Story points follow the team's Planning Poker scale (1, 2, 3, 5, 8 and 13).
+
+## Business rules
+
+The numbered rules below retain the BR-01–BR-10 identifiers used in the existing project documentation. They summarise the domain requirements and are supplemented by the documented application behaviour.
+
+### Memberships and facility access
+
+| Rule | Description |
+| --- | --- |
+| BR-01 | A membership grants access only to its included services (weight room, classes and/or swimming pool) and permitted time bands. |
+| BR-02 | Reduced student memberships grant access during the morning only. |
+| BR-03 | Entry-based memberships track the remaining visits. Each successful check-in deducts one entry; no access is allowed when the balance reaches zero. |
+| BR-04 | Access is blocked if the member does not have a valid medical certificate, even if they have a confirmed class booking. |
+| BR-09 | Memberships may be frozen for injury upon presentation of a medical certificate, up to 30 days per year. The membership is suspended during the freeze and its expiry date is extended by the paused days. |
+
+#### Membership lifecycle
+
+- Membership types include monthly, annual, 10-entry and reduced student memberships.
+- Each membership type has a unique name, a positive price, at least one included service and a duration or number of entries, but not both.
+- A membership must be paid before it grants access.
+- Reception can renew a membership using the same or a different membership type. The previous membership becomes part of the member's history according to the backlog.
+- Members can consult their membership status, expiry date, remaining entries (where applicable) and previous memberships.
+- An injury-related freeze requires supporting documentation. The documented implementation accepts PDF, JPEG and PNG files up to 5 MB and permits only one current or scheduled freeze per membership.
+
+#### Medical certificates and member data
+
+- First name, last name and email address are mandatory; email addresses must be unique.
+- Inactive members cannot access the centre.
+- Only the most recently issued medical certificate is used to determine current validity.
+- A certificate cannot have a future issue date or an expiry date earlier than its issue date. An expired certificate must never be treated as valid for access.
+
+### Payments
+
+The documented payment workflow supports three statuses:
+
+```text
+PENDING ──> PAID ──> REFUNDED
+```
+
+- A payment is recorded for the full price of the selected membership.
+- Pending payments do not activate a membership or grant facility access.
+- A paid membership becomes active, subject to its dates and other access conditions.
+- Refunding a payment cancels the associated membership.
+- Duration-based memberships derive their end date from their duration. For entry-based memberships, reception specifies an end date.
+- Revenue reporting is based on recorded membership payments; the intended report includes monthly revenue and trends by membership type.
+
+### Check-in validation
+
+Before recording an entrance, the system must validate all of the following conditions:
+
+| Condition | Required result |
+| --- | --- |
+| Member status | The member is active. |
+| Medical certificate | The latest certificate is valid on the date of entry. |
+| Membership status | The membership is active, within its validity period and not frozen. |
+| Payment | The associated payment has been paid. |
+| Service entitlement | The requested facility is included in the membership. |
+| Time restriction | The requested entry is within the permitted time band. |
+| Remaining entries | At least one entry remains for entry-based memberships. |
+
+If any condition fails, access must be denied and the receptionist must be informed of the reason. A successful check-in records the entrance for attendance statistics and deducts one entry when applicable.
+
+A confirmed class reservation does not override access restrictions.
+
+### Class scheduling and bookings
+
+| Rule | Description |
+| --- | --- |
+| BR-05 | Confirmed bookings must never exceed the class's maximum capacity. The capacity cannot be reduced below the number of confirmed bookings. |
+| BR-06 | When a class is full, an eligible member requesting a place joins the waiting list in order of arrival. |
+| BR-07 | When a place becomes available, it is assigned automatically to the first eligible member on the waiting list, who receives a confirmation notification. |
+| BR-08 | Cancelling a confirmed booking less than two hours before the class starts costs one entry for an entry-based membership. Cancelling exactly two hours before or earlier incurs no penalty. Duration-based memberships have no entry balance to deduct from. |
+
+Additional scheduling constraints:
+
+- The documented centre opening hours are 08:00–20:00.
+- Classes must be scheduled in the future and within opening hours.
+- Classes cannot overlap in the same room at the same gym.
+- The timetable must show the activity, date, time, room, instructor, capacity and available places.
+- A member cannot hold duplicate bookings for the same class and cannot book or cancel a class that has already started.
+- Bookings require an active membership that includes the relevant service and a valid medical certificate.
+- A class with existing bookings cannot be deleted.
+- A class with three or fewer confirmed bookings is considered low-occupancy and should be highlighted to instructors and managers. Low occupancy does not automatically cancel a class.
+
+### Instructor availability and substitutions
+
+- Instructors communicate their weekly availability to help managers organise the timetable and reduce gaps in their schedules.
+- The documented availability constraints require future time slots within opening hours, with no overlapping availability intervals for the same instructor.
+- An instructor cannot be assigned to simultaneous classes or to a class outside their availability.
+- A replacement instructor must belong to the same gym, be available for the entire class and have no conflicting assignment.
+- Replacing an instructor must preserve existing confirmed bookings.
+- Instructors can cancel their own classes before they start.
+
+### Notifications and member inquiries
+
+**BR-10:** Members with confirmed bookings must be notified when a class is cancelled or its instructor is replaced. This includes members promoted from the waiting list who have subsequently received a confirmed place.
+
+- When the centre cancels a class, affected members must not lose entries as a cancellation penalty.
+- A member promoted from the waiting list receives confirmation of their place.
+- Member inquiries are recorded as pending until reception responds.
+- After reception submits an answer, the inquiry is marked as resolved and the member can read the response in their profile.
+
+### Reports and statistics
+
+The Product Backlog specifies the following management reports:
+
+| Report | Purpose |
+| --- | --- |
+| Class occupancy (UE-36) | Identify classes with the highest demand and those with three or fewer confirmed bookings. |
+| Attendance analysis (UE-16) | Show recorded entrances by day of the week and time band to identify peak and off-peak periods. |
+| Monthly revenue (UE-17) | Show total revenue for the selected period and trends across membership types. |
+
+## Technical architecture
+
+FitSlot uses a client–server architecture with a React frontend, a Spring Boot REST API and a relational database. Authentication is based on JSON Web Tokens (JWT), with role-based access control.
+
+```mermaid
+flowchart LR
+    Client["React frontend"] -->|"HTTP / JSON · JWT"| API["Spring Boot REST API"]
+    API --> DB[("Relational database")]
+```
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 18, Vite 8, React Router 7, Axios, Bootstrap 5, Reactstrap |
+| Backend | Java, Spring Boot 3.5.16, Spring Web, Spring Data JPA, Spring Security, Bean Validation, JJWT, Lombok |
+| Database | H2 (in-memory, default) or MySQL (optional) |
+| API documentation | Springdoc OpenAPI / Swagger UI |
+| Backend testing | JUnit, Spring Security Test |
+| Frontend testing | Vitest, Testing Library, MSW |
+| Build tools | Maven Wrapper, npm |
+
+The backend dependencies are defined in `pom.xml` and the frontend dependencies in `frontend/package.json`. The versions listed above are based on the existing project documentation.
+
+## Getting started
+
+### Prerequisites
+
+| Tool | Version |
+| --- | --- |
+| Git | Recent version |
+| Java JDK | 21 (recommended) or 25 |
+| Node.js | 24.x (project version: 24.16.0) |
+| npm | 11 or 12 |
+
+Maven does not need to be installed separately because the project includes the Maven Wrapper. By default, the application uses an in-memory H2 database, which is reset whenever the backend restarts. A local MySQL installation is optional.
+
+Verify your development environment:
 
 ```bash
 java --version
 node --version
 npm --version
-./mvnw --version
 ```
 
-On Windows PowerShell, check Maven with:
-
-```powershell
-.\mvnw.cmd --version
-```
-
-The Maven output should report Java 21 or Java 25. The property `maven.compiler.release=21` ensures Java 21 bytecode compatibility.
-
-## 7. Getting the project
-
-Clone the **team's FitSlot repository** (replace the placeholder with its actual URL):
+### 1. Clone the repository
 
 ```bash
-git clone <FITSLOT_REPOSITORY_URL> fitslot
+git clone <REPOSITORY_URL> fitslot
 cd fitslot
-./mvnw clean verify -Pfrontend
 ```
 
-Windows PowerShell:
+Replace `<REPOSITORY_URL>` with the actual repository URL.
 
-```powershell
-git clone <FITSLOT_REPOSITORY_URL> fitslot
-Set-Location fitslot
-.\mvnw.cmd clean verify -Pfrontend
-```
+### 2. Start the backend
 
-The full verification compiles and tests the backend, installs frontend dependencies using `npm ci`, runs the frontend tests, builds the Vite bundle and generates test reports.
-
-Frontend integration is opt-in:
-
-```bash
-# Backend only
-./mvnw clean install
-
-# Backend and frontend
-./mvnw clean install -Pfrontend
-```
-
-## 8. Local development
-
-Run the backend and frontend in separate terminals for fast frontend reloads.
-
-### Start the backend
+Run the following command from the project root:
 
 ```bash
 ./mvnw spring-boot:run
@@ -198,9 +297,9 @@ On Windows PowerShell:
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend runs at <http://localhost:8080>.
+### 3. Start the frontend
 
-### Start the frontend
+Open a second terminal from the project root:
 
 ```bash
 cd frontend
@@ -208,127 +307,63 @@ npm ci
 npm run dev
 ```
 
-The frontend runs at <http://localhost:5173>. Vite proxies `/api` and `/v3/api-docs` to Spring Boot on port 8080. Rerun `npm ci` after a change to `package-lock.json`.
-
-### Useful local URLs
+### 4. Open the application
 
 | Resource | URL |
 | --- | --- |
-| Frontend development server | <http://localhost:5173> |
-| Packaged application | <http://localhost:8080> |
+| Web application | <http://localhost:5173> |
+| REST API | <http://localhost:8080> |
 | Swagger UI | <http://localhost:8080/swagger-ui/index.html> |
-| OpenAPI specification | <http://localhost:8080/v3/api-docs> |
-| H2 console | <http://localhost:8080/h2-console> |
 
-For the starter H2 setup: JDBC URL `jdbc:h2:mem:testdb`, username `sa`, empty password. These settings are for **local development only**.
+### Demo accounts
 
-## 9. Building the complete application
+The test accounts are seeded through `src/main/resources/data.sql`.
 
-```bash
-./mvnw clean package -Pfrontend
-java -jar target/spring-gym-2.2.0.BUILD-SNAPSHOT.jar
-```
+| Role | Example username | Passwords |
+| --- | --- |---|
+| Receptionist | `receptionist1` | Receptionist123! |
+| Member | `member1` through `member10` | Member123! |
+| Instructor | `instructor1` through `instructor5` | v3t |
+| Manager | `gym_owner1` | gym_owner |
 
-Windows PowerShell:
 
-```powershell
-.\mvnw.cmd clean package -Pfrontend
-java -jar target/spring-gym-2.2.0.BUILD-SNAPSHOT.jar
-```
+Use the corresponding development credentials configured in the project.
 
-The JAR name above is inherited from the starter configuration and should be updated in this README **only if the Maven artifact is renamed in `pom.xml`**. Vite builds into `frontend/dist/`, and Maven copies the result into `target/classes/static/` before packaging. The packaged application is served on port 8080.
+## Running tests
 
-## 10. Testing and quality
-
-Backend tests:
+From the repository root, run the backend test suite:
 
 ```bash
 ./mvnw test
 ```
 
-Backend and frontend tests:
+On Windows PowerShell:
 
-```bash
-./mvnw test -Pfrontend
+```powershell
+.\mvnw.cmd test
 ```
 
-Complete verification and reports:
-
-```bash
-./mvnw clean verify -Pfrontend
-```
-
-Frontend-only commands:
+To run the frontend test suite, use:
 
 ```bash
 cd frontend
+npm ci
 npm test
-npm run test:watch
-npm run coverage
-npm run build
 ```
 
-Generated outputs inherited from the starter include:
+## Known limitations
 
-| Path | Purpose |
-| --- | --- |
-| `target/site/jacoco/` | Backend coverage report. |
-| `target/site/test-status/` | Allure test status report. |
-| `docs/deliverables/D3/coverage/` | Copied backend coverage report, when generated by the build. |
-| `docs/deliverables/D3/status/` | Copied test status report, when generated by the build. |
-| `frontend/dist/` | Frontend production bundle. |
+The following limitations were recorded in the previous project documentation. They should be checked against the latest implementation and tracked in the Product Backlog where appropriate:
 
-As FitSlot is developed, automated tests should cover business cases such as expired certificates, restricted access periods, full classes, waiting-list promotions, late cancellations and instructor replacement.
+- Memberships may overlap or have a start date in the past.
+- Consecutive check-ins may deduct multiple entries.
+- Pending payments cannot currently be cancelled.
+- Refunding a payment does not automatically cancel existing class bookings.
+- Check-in for a class does not verify whether the member has a reservation.
+- Members registered at reception do not automatically receive a login account.
+- The member's active/inactive status cannot be changed through the application.
+- Member inquiries can be submitted, but reception replies were not yet supported in the documented version (UE-06).
 
-## 11. Database and development data
+## Development team
 
-The default Spring Boot profile uses **in-memory H2**. The starter database is seeded from `src/main/resources/data.sql` and recreated at restart with `spring.jpa.hibernate.ddl-auto=create-drop`.
-
-An optional MySQL profile is configured in `src/main/resources/application-mysql.properties`; the supplied `docker-compose.yml` can be used for local database setup when needed.
-
-**Important:** Existing seed data and demo accounts belong to the starter application. Their presence does **not** mean FitSlot's member, reception, instructor and manager workflows are fully implemented. Replace or adapt seed data and role mappings as those features are developed.
-
-Do not commit production passwords, database credentials or JWT secrets. The JWT key in the starter configuration is intended only for development and must be overridden in any deployed environment.
-
-## 12. Repository structure
-
-```text
-frontend/                 React application, Vite configuration, tests
-src/main/java/            Spring Boot application and REST API
-src/main/resources/       Application configuration and seed data
-src/test/java/            Backend tests
-src/test/jmeter/          Performance test plan
-docs/                     Analysis, diagrams and course deliverables
-pom.xml                   Maven build and frontend profile
-docker-compose.yml        Optional local database setup
-```
-
-## 13. Agile development process
-
-The project is developed incrementally using the course's Agile Software Development framework:
-
-1. **Understand the domain:** identify business rules, stakeholder conflicts, exceptions and open questions for the Product Owner.
-2. **Build a Product Backlog:** group user stories, technical tasks and investigation spikes into epics; prioritise them and explain dependencies.
-3. **Estimate work:** use Planning Poker with **1, 2, 3, 5, 8 and 13 story points**; split items larger than 13.
-4. **Define acceptance criteria:** use **Given / When / Then**, particularly for stories selected for the first sprints.
-5. **Plan and review sprints:** maintain a Sprint Backlog, demonstrate working increments, collect feedback and adapt the backlog.
-
-User stories should follow **INVEST**: Independent, Negotiable, Valuable, Estimable, Small and Testable. The lecturer acts as the **Product Owner**, including clarifying and changing requirements throughout the project.
-
-Course documentation and sprint deliverables should be kept under `docs/` as the project evolves. Content inherited from the starter must be reviewed before being presented as FitSlot documentation.
-
-## 14. Troubleshooting
-
-**Wrong Java version:** Check `JAVA_HOME`, the IDE JDK and `./mvnw --version` (or `.\mvnw.cmd --version` on Windows).
-
-**Node/npm version mismatch:** Use the versions pinned by `.nvmrc` and `.node-version` (Node 24.16.0 in the starter).
-
-**Inconsistent frontend dependencies:** Run `npm ci` in `frontend/` rather than manually repairing `node_modules`.
-
-**Frontend cannot contact the API:** Check that Spring Boot runs on port 8080 and Vite on 5173, and confirm the configured proxy routes.
-
-**Missing FitSlot features:** Remember that the initial repository contains a teaching template. Consult the Product Backlog and sprint deliverables to see what has actually been implemented.
-
----
-
-*FitSlot is an academic project. Product requirements are derived from the P3 · FitSlot project brief; implementation and scope are refined during the sprints with the Product Owner.*
+**Duff Tech** — Agile Software Development academic project.

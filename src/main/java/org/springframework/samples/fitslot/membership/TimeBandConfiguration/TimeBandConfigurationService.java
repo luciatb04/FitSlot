@@ -1,6 +1,7 @@
 
 package org.springframework.samples.fitslot.membership.TimeBandConfiguration;
 
+import org.springframework.samples.fitslot.util.ScheduleRules;
 import java.time.LocalTime;
 
 import org.springframework.http.HttpStatus;
@@ -31,7 +32,8 @@ public class TimeBandConfigurationService {
             LocalTime endTime) {
 
         if (startTime == null || endTime == null ||
-                !startTime.isBefore(endTime)) {
+                !startTime.isBefore(endTime) ||
+                !ScheduleRules.isWithinOpeningHours(startTime, endTime)) {
 
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,

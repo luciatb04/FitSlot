@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class MembershipFreezeService {
 
     private static final int MAX_FREEZE_DAYS_PER_YEAR = 30;
+    private static final int MAX_FREEZE_DAYS = 30;
     private static final long MAX_CERTIFICATE_BYTES = 5 * 1024 * 1024;
     private static final List<String> ALLOWED_CONTENT_TYPES =
         List.of("application/pdf", "image/jpeg", "image/png");
@@ -103,6 +104,12 @@ public class MembershipFreezeService {
                 "Freeze end date must be on or after the start date"
             );
         }
+        if (endDate.isAfter(startDate.plusDays(MAX_FREEZE_DAYS - 1))) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "A membership freeze cannot last more than " + MAX_FREEZE_DAYS + " days"
+            );
+        }
 
         MembershipDocument document = readAndValidateCertificate(injuryCertificate);
 
@@ -116,12 +123,6 @@ public class MembershipFreezeService {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "Only a current active membership can be frozen"
-            );
-        }
-        if (endDate.isAfter(subscription.getEndDate())) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Freeze end date cannot be after the current membership end date"
             );
         }
 
@@ -139,7 +140,10 @@ public class MembershipFreezeService {
         validateAnnualLimit(member.getId(), startDate, endDate);
         int freezeDays = Math.toIntExact(ChronoUnit.DAYS.between(startDate, endDate) + 1);
         LocalDate originalEndDate = subscription.getEndDate();
-        subscription.setEndDate(originalEndDate.plusDays(freezeDays));
+        // Once the membership has ended there are no days left to give back
+        if (!startDate.isAfter(originalEndDate)) {
+            subscription.setEndDate(originalEndDate.plusDays(freezeDays));
+        }
         subscription.setFrozenDaysUsed(subscription.getFrozenDaysUsed() + freezeDays);
         subscription.setStatus(!today.isBefore(startDate) && !today.isAfter(endDate)
             ? SubscriptionStatus.FROZEN

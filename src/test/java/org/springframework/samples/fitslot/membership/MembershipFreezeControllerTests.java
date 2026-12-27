@@ -303,6 +303,50 @@ class MembershipFreezeControllerTests {
     }
 
     @Test
+    void allowsFreezeDatesAfterTheMembershipEnd() throws Exception {
+        LocalDate today = LocalDate.now();
+
+        // Starts before the end: the membership is extended by the 6 frozen days
+        freezeBetween(today.plusDays(18), today.plusDays(23), today.plusDays(26));
+        // Starts after the end: accepted, but nothing is extended
+        freezeBetween(today.plusDays(25), today.plusDays(30), today.plusDays(20));
+    }
+
+    @Test
+    void rejectsFreezesLongerThanThirtyDaysEvenAcrossTwoYears() throws Exception {
+        MemberAccount account = createMemberAccount();
+        MemberSubscription subscription = createActiveSubscription(account.member(), LocalDate.now());
+        LocalDate start = LocalDate.of(LocalDate.now().getYear() + 1, 12, 15);
+
+        mockMvc.perform(multipart("/api/v1/members/me/membership/freezes")
+                .file(validInjuryCertificate())
+                .param("subscriptionId", subscription.getId().toString())
+                .param("startDate", start.toString())
+                .param("endDate", start.plusDays(30).toString())
+                .with(memberUser(account)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("A membership freeze cannot last more than 30 days"));
+
+        freezeBetween(start, start.plusDays(29), LocalDate.now().plusDays(20));
+    }
+
+    private void freezeBetween(LocalDate start, LocalDate end, LocalDate expectedMembershipEnd)
+            throws Exception {
+        MemberAccount account = createMemberAccount();
+        MemberSubscription subscription = createActiveSubscription(account.member(), LocalDate.now());
+
+        mockMvc.perform(multipart("/api/v1/members/me/membership/freezes")
+                .file(validInjuryCertificate())
+                .param("subscriptionId", subscription.getId().toString())
+                .param("startDate", start.toString())
+                .param("endDate", end.toString())
+                .with(memberUser(account)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.endDate").value(expectedMembershipEnd.toString()))
+            .andExpect(jsonPath("$.freezePeriod.endDate").value(end.toString()));
+    }
+
+    @Test
     void rejectsRequestsThatExceedTheAnnualThirtyDayLimit() throws Exception {
         MemberAccount account = createMemberAccount();
         LocalDate today = LocalDate.now();

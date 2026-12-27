@@ -7,7 +7,6 @@ export default defineConfig({
     host: true,
     proxy: {
       "/api": "http://localhost:8080",
-      "/v3/api-docs": "http://localhost:8080",
     },
   },
   build: {

@@ -1,13 +1,11 @@
 import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
 import { ErrorBoundary } from "react-error-boundary";
 import AppNavbar from "./AppNavbar";
 import Home from "./home";
 import MemberList from "./receptionist/members/MemberList";
 import PrivateRoute from "./privateRoute";
 import EditMember from "./receptionist/members/EditMember";
-import Register from "./auth/register";
 import SubstituteInstructor from "./gymOwner/classes/SubstituteInstructor";
 import Login from "./auth/login";
 import Logout from "./auth/logout";
@@ -29,6 +27,7 @@ import PaymentManagement from "./receptionist/payments/PaymentManagement";
 import AvailabilityInstructor from "./instructor/availability/InstructorAvailability";
 import InstructorClasses from "./instructor/classes/InstructorClasses";
 import MemberProfile from "./member/MemberProfile";
+import UserProfile from "./profile/UserProfile";
 import MemberMembership from "./member/MemberMembership";
 import MemberQuestions from "./member/MemberQuestions";
 import ReceptionistQuestions from "./receptionist/memberQuestions/ReceptionistQuestions";
@@ -44,15 +43,10 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 }
 
 function App() {
-  const jwt = tokenService.getLocalAccessToken();
-  let roles = []
-  if (jwt) {
-    roles = getRolesFromJWT(jwt);
-  }
-
-  function getRolesFromJWT(jwt) {
-    return jwtDecode(jwt).authorities;
-  }
+  const storedJwt = tokenService.getLocalAccessToken();
+  const claims = tokenService.getAccessTokenClaims(storedJwt);
+  const jwt = claims ? storedJwt : null;
+  const roles = Array.isArray(claims?.authorities) ? claims.authorities : [];
 
 
   let ownerRoutes = <></>;
@@ -93,7 +87,6 @@ function App() {
       memberRoutes = (
         <>
         <Route path="/class-schedule" element={<PrivateRoute><ClassSchedule /></PrivateRoute>} />
-        <Route path="/profile" element={<PrivateRoute><MemberProfile /></PrivateRoute>} />
         <Route path="/my-membership" element={<PrivateRoute><MemberMembership /></PrivateRoute>} />
         <Route path="/my-questions" element={<PrivateRoute><MemberQuestions /></PrivateRoute>} />
         </>
@@ -193,7 +186,6 @@ function App() {
 if (!jwt) {
   publicRoutes = (
     <>
-      <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Login />} />
     </>
   )
@@ -201,6 +193,7 @@ if (!jwt) {
   userRoutes = (
     <>
       <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+      <Route path="/profile" element={<PrivateRoute>{roles.includes("MEMBER") ? <MemberProfile /> : <UserProfile />}</PrivateRoute>} />
       <Route path="/logout" element={<Logout />} />
       <Route path="/login" element={<Login />} />
     </>
@@ -212,7 +205,7 @@ return (
     <ErrorBoundary FallbackComponent={ErrorFallback} >
       <AppNavbar />
       <Routes>
-        <Route path="/" exact={true} element={<Home />} />
+        <Route path="/" exact={true} element={jwt ? <Navigate to="/dashboard" replace /> : <Home />} />
         {publicRoutes}
         {userRoutes}
         {memberRoutes}

@@ -1,6 +1,11 @@
 
 package org.springframework.samples.fitslot.classes;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.samples.fitslot.util.ScheduleRules;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -17,15 +22,18 @@ public class ClassSessionService {
     private final ClassSessionRepository classSessionRepository;
     private final ClassReservationRepository classReservationRepository;
     private final GymRepository gymRepository;
+    private final Clock clock;
 
     public ClassSessionService(
             ClassSessionRepository classSessionRepository,
             ClassReservationRepository classReservationRepository,
-            GymRepository gymRepository) {
+            GymRepository gymRepository,
+            Clock clock) {
 
         this.classSessionRepository = classSessionRepository;
         this.classReservationRepository = classReservationRepository;
         this.gymRepository = gymRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -46,6 +54,11 @@ public class ClassSessionService {
     @Transactional(readOnly = true)
     public List<ClassSessionResponse> getClassSessionResponses(
             LocalDate date) {
+
+        if (date != null && date.isBefore(LocalDate.now(clock))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Classes cannot be searched in the past");
+        }
 
         List<ClassSession> sessions = date == null
                 ? classSessionRepository.findAllByOrderByDateAscStartTimeAsc()
@@ -114,6 +127,9 @@ public class ClassSessionService {
                     "Start time must be before end time");
         }
 
+        ScheduleRules.requireBookablePeriod(
+                date, startTime, endTime, LocalDateTime.now(clock));
+
         Gym gym = gymRepository.findById(gymId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Gym not found: " + gymId));
@@ -165,6 +181,10 @@ public class ClassSessionService {
             throw new IllegalArgumentException(
                     "Start time must be before end time");
         }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        ScheduleRules.requireNotStarted(session.getDate(), session.getStartTime(), now);
+        ScheduleRules.requireBookablePeriod(newDate, newStartTime, newEndTime, now);
 
         List<ClassSession> conflicts =
                 classSessionRepository.findConflictingSessions(

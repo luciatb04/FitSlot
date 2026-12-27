@@ -32,6 +32,10 @@ function deleteHandler() {
 }
 
 export const handlers = [
+  http.get("*/api/v1/profile/me", () => HttpResponse.json({
+    username: "member1", role: "MEMBER", name: "James Smith", email: "james.smith@example.com",
+    telephone: "2025550101", status: "ACTIVE"
+  })),
   http.get("*/api/v1/classes", () => HttpResponse.json(classEntities)),
   http.delete("*/api/v1/classes/:id", deleteHandler),
   http.get("*/api/v1/instructors", () => HttpResponse.json(instructors)),
